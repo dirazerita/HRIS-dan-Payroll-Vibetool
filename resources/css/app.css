@@ -34,6 +34,7 @@
     h3 { @apply text-[15px] font-bold; }
     a, button, input, select, textarea, summary { @apply outline-none focus-visible:ring-2 focus-visible:ring-daun focus-visible:ring-offset-2 focus-visible:ring-offset-latar; }
     button { cursor: pointer; }
+    .grid > * { min-width: 0; }
     ::selection { background: #bfe0d2; }
     @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
 }

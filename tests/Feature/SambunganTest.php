@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Http\Controllers\SayaController;
 use App\Layanan\BacaStruk;
+use App\Models\Cuti;
+use App\Models\JenisCuti;
 use App\Models\Pengaturan;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -50,12 +52,12 @@ class SambunganTest extends TestCase
     public function test_kalender_langganan(): void
     {
         $u = User::where('email', 'felix@contoh.test')->first();
-        \App\Models\Cuti::create(['karyawan_id' => $this->orang('Citra')->id, 'jenis_cuti_id' => \App\Models\JenisCuti::where('kode', 'SAKIT')->value('id'), 'mulai' => '2026-12-28', 'selesai' => '2026-12-28', 'hari' => 1, 'status' => 'disetujui']);
+        Cuti::create(['karyawan_id' => $this->orang('Citra')->id, 'jenis_cuti_id' => JenisCuti::where('kode', 'SAKIT')->value('id'), 'mulai' => '2026-12-28', 'selesai' => '2026-12-28', 'hari' => 1, 'status' => 'disetujui']);
         $t = SayaController::tautanIcal($u);
         $isi = $this->get($t)->assertOk()->getContent();
         $this->assertStringContainsString('BEGIN:VEVENT', $isi);
         $this->assertStringContainsString('tidak masuk', $isi);
-        $this->assertStringNotContainsString(\App\Models\JenisCuti::where('kode', 'SAKIT')->value('nama'), $isi);
+        $this->assertStringNotContainsString(JenisCuti::where('kode', 'SAKIT')->value('nama'), $isi);
         $this->get(str_replace("/{$u->id}.ics", '/1.ics', $t))->assertForbidden();
         $u->update(['password' => 'kata-sandi-baru']);
         $this->get($t)->assertNotFound();

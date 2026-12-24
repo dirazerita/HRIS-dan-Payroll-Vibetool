@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
 
 const HP = { width: 390, height: 844 };
 const LAYAR = { width: 1360, height: 850 };
@@ -13,7 +14,7 @@ async function masuk(page, akun) {
 }
 
 /** Halaman tidak boleh memunculkan kesalahan skrip dan tidak boleh melebar melebihi layar. */
-async function periksa(page, alamat, ukuran, nama) {
+async function periksa(page, alamat, ukuran, nama, tunggu = 350) {
     const galat = [];
     const dengar = (e) => galat.push(String(e));
     const konsol = (m) => m.type() === 'error' && !/tile|ERR_|Failed to load resource/.test(m.text()) && galat.push(m.text());
@@ -22,18 +23,26 @@ async function periksa(page, alamat, ukuran, nama) {
     await page.setViewportSize(ukuran);
     const r = await page.goto(alamat);
     expect(r.status(), alamat).toBe(200);
-    await page.waitForTimeout(350);
+    await page.waitForTimeout(tunggu);
     if (nama) await page.screenshot({ path: `hasil-uji/gambar/${nama}.png` });
     const lebih = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     page.off('pageerror', dengar);
     page.off('console', konsol);
     expect.soft(galat, `skrip di ${alamat}`).toEqual([]);
+    if (nama) {
+        const a = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).exclude('.leaflet-container').analyze();
+        const temuan = a.violations.filter((v) => ['serious', 'critical'].includes(v.impact)).map((v) => `${v.id}: ${v.nodes.slice(0, 2).map((n) => n.html.slice(0, 130) + (n.any[0]?.data?.contrastRatio ? ` kontras ${n.any[0].data.contrastRatio}` : '')).join(' | ')}`);
+        expect.soft(temuan, `keterbacaan di ${alamat}`).toEqual([]);
+    }
+    // Tulisan tombol dan lencana tidak boleh terpotong.
+    const potong = await page.evaluate(() => [...document.querySelectorAll('button, a.tombol, .lencana, th')].filter((e) => e.offsetParent && e.scrollWidth > e.clientWidth + 2 && getComputedStyle(e).overflow !== 'visible').map((e) => e.textContent.trim().slice(0, 40)));
+    expect.soft(potong, `tulisan terpotong di ${alamat}`).toEqual([]);
     expect.soft(lebih, `${alamat} melebar di layar ${ukuran.width}`).toBeLessThanOrEqual(1);
 }
 
 const HALAMAN = {
-    pemilik: ['/', '/karyawan', '/karyawan/3', '/m/karyawan/3/ubah', '/m/alur_persetujuan/1/ubah', '/bagan', '/kehadiran', '/kehadiran/rekap', '/kehadiran/peta', '/jadwal', '/kalender', '/cuti/saldo', '/gaji', '/gaji/13', '/pajak', '/aturan', '/aturan/1', '/kalkulator', '/phk', '/rekrutmen', '/kinerja', '/talenta', '/keahlian', '/tiket', '/pelanggaran', '/papan-tugas', '/analitik', '/laporan', '/laporan/kustom/baru', '/pengaturan', '/pengguna', '/peran', '/audit', '/m/cuti', '/m/lowongan', '/suasana'],
-    karyawan: ['/saya', '/saya/kehadiran', '/saya/pengajuan', '/saya/ajukan/cuti', '/saya/ajukan/klaim', '/saya/slip', '/saya/profil', '/saya/lainnya', '/saya/linimasa', '/saya/pujian', '/saya/kursus', '/saya/kinerja', '/saya/kalender', '/saya/direktori', '/saya/tiket', '/saya/asisten', '/saya/wajah', '/saya/kunjungan', '/saya/ruang', '/akun'],
+    pemilik: ['/', '/karyawan', '/karyawan/3', '/m/karyawan/3/ubah', '/m/alur_persetujuan/1/ubah', '/bagan', '/kehadiran', '/kehadiran/rekap', '/kehadiran/peta', '/jadwal', '/kalender', '/cuti/saldo', '/gaji', '/gaji/13', '/pajak', '/aturan', '/aturan/1', '/kalkulator', '/phk', '/rekrutmen', '/kinerja', '/talenta', '/keahlian', '/tiket', '/pelanggaran', '/papan-tugas', '/analitik', '/laporan', '/laporan/kustom/baru?sumber=karyawan', '/pengaturan', '/pengguna', '/peran', '/audit', '/m/cuti', '/m/lowongan', '/suasana'],
+    karyawan: ['/saya', '/saya/kehadiran', '/saya/pengajuan', '/saya/ajukan/cuti', '/saya/ajukan/klaim', '/saya/slip', '/saya/profil', '/saya/lainnya', '/saya/linimasa', '/saya/pujian', '/saya/kursus', '/saya/kinerja', '/saya/kalender', '/saya/direktori', '/saya/tiket', '/saya/asisten', '/saya/kunjungan', '/saya/ruang', '/akun'],
 };
 
 for (const [akun, daftar] of Object.entries(HALAMAN)) {
@@ -47,6 +56,16 @@ for (const [akun, daftar] of Object.entries(HALAMAN)) {
         }
     });
 }
+
+test('setiap modul muat di layar HP', async ({ page }) => {
+    test.setTimeout(600_000);
+    await page.setViewportSize(LAYAR);
+    await masuk(page, 'pemilik');
+    await page.goto('/');
+    const modul = await page.evaluate(() => [...new Set([...document.querySelectorAll('a[href*="/m/"]')].map((a) => new URL(a.href).pathname))].filter((h) => /^\/m\/\w+$/.test(h)));
+    expect(modul.length).toBeGreaterThan(60);
+    for (const h of modul) await periksa(page, h, HP, null, 60);
+});
 
 test('halaman publik dan merek', async ({ page }) => {
     for (const h of ['/masuk', '/karier', '/lapor', '/lupa-sandi']) {

@@ -46,7 +46,7 @@ sealed interface Layar {
     data object Kabar : Layar
 }
 
-private enum class Tab(val layar: Layar, val nama: String, @DrawableRes val ikon: Int) {
+private enum class Tab(val layar: Layar, val nama: String, @param:DrawableRes val ikon: Int) {
     Beranda(Layar.Beranda, "Absen", R.drawable.ic_rumah),
     Pengajuan(Layar.Pengajuan, "Pengajuan", R.drawable.ic_ajukan),
     Slip(Layar.Slip, "Slip gaji", R.drawable.ic_slip),

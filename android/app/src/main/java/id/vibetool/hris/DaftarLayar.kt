@@ -202,7 +202,7 @@ fun KehadiranLayar(habis: () -> Unit, kembali: () -> Unit) {
         Muat(bulan, habis, { a.api.ambil("kehadiran?bulan=$bulan") }) { d, _ ->
             Kartu {
                 Judul(d.optString("bulan"))
-                listOf("hadir" to "Hadir", "telat" to "Telat", "cuti" to "Cuti", "alpa" to "Tanpa keterangan").forEach { (n, l) -> BarisNilai(l, d.opt(n).toString().removeSuffix(".0")) }
+                listOf("hadir" to "Hadir", "telat" to "Telat", "cuti" to "Cuti", "alpa" to "Tanpa keterangan").forEach { (n, l) -> BarisNilai(l, d.optString(n).removeSuffix(".0")) }
             }
             Kartu {
                 d.optJSONArray("harian").daftar().forEach {
