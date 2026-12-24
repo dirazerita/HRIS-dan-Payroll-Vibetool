@@ -68,6 +68,10 @@ jobs:
           touch database/database.sqlite
           php artisan key:generate
           php artisan migrate --seed --force
+      - name: Jalankan aplikasi
+        run: |
+          PHP_CLI_SERVER_WORKERS=6 nohup php artisan serve --port=8000 > server.log 2>&1 &
+          timeout 30 sh -c 'until curl -sf http://127.0.0.1:8000/up >/dev/null; do sleep 1; done'
       - run: npx playwright test
       - if: always()
         uses: actions/upload-artifact@v4

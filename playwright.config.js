@@ -1,5 +1,6 @@
 import { defineConfig } from '@playwright/test';
 
+// Jalankan aplikasinya dulu: php artisan serve
 export default defineConfig({
     testDir: 'tests/peramban',
     timeout: 60_000,
@@ -15,5 +16,4 @@ export default defineConfig({
         launchOptions: { args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] },
         screenshot: 'only-on-failure',
     },
-    webServer: { command: 'php artisan serve --port=8000', url: 'http://127.0.0.1:8000/up', reuseExistingServer: true, env: { PHP_CLI_SERVER_WORKERS: '6' } },
 });
