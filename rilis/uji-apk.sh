@@ -9,7 +9,7 @@ for i in $(seq 1 20); do
   adb shell uiautomator dump /sdcard/l.xml >/dev/null 2>&1 || continue
   isi=$(adb shell cat /sdcard/l.xml)
   if grep -q 'Dibuat Oleh : Harindra Darmawan. Powered By Vibetool.Id' <<<"$isi" && grep -q 'Alamat aplikasi' <<<"$isi"; then
-    ! adb logcat -d | grep -q 'FATAL EXCEPTION'
+    if adb logcat -d | grep -A15 'FATAL EXCEPTION'; then exit 1; fi
     echo 'APK terpasang dan halaman masuk tampil'; exit 0
   fi
 done
