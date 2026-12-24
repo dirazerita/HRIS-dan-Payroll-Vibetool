@@ -18,7 +18,7 @@ class BacaStruk
 
     public static function baca(string $jpeg): ?array
     {
-        $klien = new Client(apiKey: Pengaturan::ambil('ai_kunci'), requestOptions: ['transporter' => new Guzzle(['timeout' => 40.0]), 'maxRetries' => 1]);
+        $klien = new Client(apiKey: Pengaturan::ambil('ai_kunci'), requestOptions: ['transporter' => app()->bound('ai.kirim') ? app('ai.kirim') : new Guzzle(['timeout' => 40.0]), 'maxRetries' => 1]);
         $kosong = fn (string $t) => ['anyOf' => [['type' => $t], ['type' => 'null']]];
         try {
             $h = $klien->messages->create(

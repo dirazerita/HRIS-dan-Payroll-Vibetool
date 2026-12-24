@@ -34,7 +34,7 @@ class Asisten
         if (Pengaturan::nyala('ai_aktif') && filled(Pengaturan::ambil('ai_kunci'))) {
             try {
                 $jawab = self::tanyaClaude($u, $tanya, $fakta, $artikel);
-                $sumber = 'ai';
+                $sumber = $jawab === null ? 'aplikasi' : 'ai';
             } catch (Throwable $e) {
                 report($e);
             }
@@ -116,7 +116,7 @@ class Asisten
 
     private static function tanyaClaude(User $u, string $tanya, array $fakta, $artikel): ?string
     {
-        $klien = new Client(apiKey: Pengaturan::ambil('ai_kunci'), requestOptions: ['transporter' => new Guzzle(['timeout' => 40.0]), 'maxRetries' => 1]);
+        $klien = new Client(apiKey: Pengaturan::ambil('ai_kunci'), requestOptions: ['transporter' => app()->bound('ai.kirim') ? app('ai.kirim') : new Guzzle(['timeout' => 40.0]), 'maxRetries' => 1]);
         $bahan = "Data karyawan yang bertanya:\n".(implode("\n", array_map(fn ($n, $v) => "- {$n}: {$v}", array_keys($fakta), $fakta)) ?: '- tidak ada data yang terkait')."\n\nKebijakan perusahaan:\n".($artikel->map(fn ($a) => "<kebijakan judul=\"{$a->judul}\">\n".Str::limit($a->isi, 6000)."\n</kebijakan>")->implode("\n") ?: 'tidak ada yang terkait');
         try {
             $h = $klien->messages->create(

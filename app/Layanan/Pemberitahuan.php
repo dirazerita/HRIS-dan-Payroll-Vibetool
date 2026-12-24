@@ -78,7 +78,7 @@ class Pemberitahuan
         $nomor = preg_replace('/^0/', '62', preg_replace('/\D/', '', $p->tujuan));
         if (Pengaturan::ambil('wa_penyedia') === 'cloud_api') {
             $id = Pengaturan::ambil('wa_nomor_id') ?: throw new \RuntimeException('ID nomor WhatsApp Cloud API belum diisi.');
-            Http::withToken($token)->timeout(15)->post("https://graph.facebook.com/v21.0/{$id}/messages", ['messaging_product' => 'whatsapp', 'to' => $nomor, 'type' => 'text', 'text' => ['body' => $p->isi]])->throw();
+            Http::withToken($token)->timeout(15)->post("https://graph.facebook.com/v24.0/{$id}/messages", ['messaging_product' => 'whatsapp', 'to' => $nomor, 'type' => 'text', 'text' => ['body' => $p->isi]])->throw();
 
             return;
         }

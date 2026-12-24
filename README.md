@@ -110,6 +110,7 @@ GitHub menjalankan semuanya pada SQLite, MySQL, dan MariaDB setiap ada perubahan
 - Pengali pesangon UU 27/2026 dibaca dari ringkasan, bukan naskah resmi. Cocokkan dulu sebelum membayar.
 - PTKP 2027 dan perluasan PPh ditanggung pemerintah belum terbit saat aplikasi dibuat. Perbarui lewat **Aturan & tarif** bila sudah terbit.
 - Mesin absen ADMS diuji dengan data tiruan, belum dengan mesinnya.
+- Jawaban AI, pembaca struk, WhatsApp, email, dan masuk dengan Google diuji dengan server tiruan, belum dengan akun sungguhan. Setelah mengisi kuncinya, pakai tombol percobaan di Pengaturan.
 - Cocokkan wajah berjalan di HP. Orang yang sengaja memakai video atau topeng masih mungkin lolos.
 - Jalankan gaji paralel dengan cara lama paling sedikit satu bulan sebelum beralih penuh.
 
