@@ -1,0 +1,2 @@
+@if (session('ok'))<div role="status" class="mb-5 flex items-start gap-2.5 rounded-lg bg-daun-muda px-4 py-3 text-sm font-medium text-daun-tua"><x-ikon nama="centang" kelas="size-5" /><span>{{ session('ok') }}</span></div>@endif
+@if (session('gagal') || $errors->any())<div role="alert" class="mb-5 flex items-start gap-2.5 rounded-lg bg-bata-muda px-4 py-3 text-sm font-medium text-[#8f2a20]"><x-ikon nama="ingat" kelas="size-5" /><div>{{ session('gagal') }}@foreach (array_slice($errors->all(), 0, 6) as $e)<p>{{ $e }}</p>@endforeach</div></div>@endif

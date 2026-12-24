@@ -1,0 +1,5 @@
+<x-tata judul="Hasil pencarian" :sub="$q !== '' ? 'Untuk: '.$q : 'Ketik nama karyawan atau menu di kotak pencarian.'">
+@if ($menu->isNotEmpty())<section class="kartu mb-5 p-5"><h2>Menu</h2><div class="mt-3 flex flex-wrap gap-2">@foreach ($menu as [$t, $n])<a class="tombol tombol-2" href="{{ $t }}">{{ $n }}</a>@endforeach</div></section>@endif
+@if ($orang->isNotEmpty())<section class="kartu">@foreach ($orang as $k)<a href="/karyawan/{{ $k->id }}" class="flex items-center gap-3 border-b border-garis px-5 py-3.5 last:border-0 hover:bg-latar"><span class="grid size-9 place-items-center rounded-full bg-daun-muda text-xs font-bold text-daun-tua">{{ inisial($k->nama) }}</span><span><b class="block">{{ $k->nama }}</b><span class="text-sm text-tinta-2">{{ $k->nik_karyawan }}, {{ $k->jabatan?->nama }}</span></span></a>@endforeach</section>
+@elseif ($q !== '' && $menu->isEmpty())<div class="kartu"><x-kosong judul="Tidak ada yang cocok" isi="Coba kata lain atau nomor induk karyawan." /></div>@endif
+</x-tata>

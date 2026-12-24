@@ -1,0 +1,76 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/plus-jakarta-sans';
+
+@source '../views';
+@source '../../app';
+
+@theme {
+    --font-sans: 'Plus Jakarta Sans Variable', system-ui, sans-serif;
+    --color-latar: #f3f5f2;
+    --color-kertas: #ffffff;
+    --color-tinta: #16231d;
+    --color-tinta-2: #51615a;
+    --color-tinta-3: #6d7b74;
+    --color-garis: #dfe5e0;
+    --color-garis-2: #c9d2cb;
+    --color-daun: #0f6b4f;
+    --color-daun-tua: #0a4a37;
+    --color-daun-muda: #e4f1eb;
+    --color-kunyit: #b86e00;
+    --color-kunyit-muda: #fdf0d5;
+    --color-bata: #b3382c;
+    --color-bata-muda: #fbe7e4;
+    --color-laut: #1f5f8b;
+    --color-laut-muda: #e3eff7;
+    --radius-kartu: 14px;
+}
+
+@layer base {
+    [x-cloak] { display: none !important; }
+    html { -webkit-text-size-adjust: 100%; }
+    body { @apply bg-latar text-tinta font-sans text-[15px] leading-relaxed antialiased; }
+    h1 { @apply text-[26px] leading-tight font-bold tracking-tight text-balance; }
+    h2 { @apply text-lg leading-snug font-bold; }
+    h3 { @apply text-[15px] font-bold; }
+    a, button, input, select, textarea, summary { @apply outline-none focus-visible:ring-2 focus-visible:ring-daun focus-visible:ring-offset-2 focus-visible:ring-offset-latar; }
+    button { cursor: pointer; }
+    ::selection { background: #bfe0d2; }
+    @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+}
+
+@layer components {
+    .kartu { @apply bg-kertas rounded-kartu border border-garis; }
+    .tombol { @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 min-h-10 text-sm font-semibold whitespace-nowrap transition-colors bg-daun text-white hover:bg-daun-tua disabled:opacity-50 disabled:cursor-not-allowed; }
+    .tombol-2 { @apply bg-kertas text-tinta border border-garis-2 hover:bg-latar; }
+    .tombol-bahaya { @apply bg-bata hover:bg-[#8f2a20]; }
+    .tombol-teks { @apply inline-flex items-center gap-1.5 text-sm font-semibold text-daun hover:text-daun-tua underline-offset-4 hover:underline; }
+    .isian { @apply w-full rounded-lg border border-garis-2 bg-kertas px-3 min-h-10 py-2 text-[15px] text-tinta placeholder:text-tinta-3 focus-visible:border-daun focus-visible:ring-1 focus-visible:ring-offset-0; }
+    select.isian { padding-right: 2.2rem; }
+    .label { @apply block text-sm font-semibold mb-1.5; }
+    .bantuan { @apply text-[13px] text-tinta-2 mt-1.5; }
+    .galat { @apply text-[13px] font-semibold text-bata mt-1.5; }
+    .lencana { @apply inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold whitespace-nowrap bg-latar text-tinta-2; }
+    .lencana-baik { @apply bg-daun-muda text-daun-tua; }
+    .lencana-ingat { @apply bg-kunyit-muda text-[#7a4900]; }
+    .lencana-bahaya { @apply bg-bata-muda text-[#8f2a20]; }
+    .lencana-info { @apply bg-laut-muda text-[#17496b]; }
+    .tabel { @apply w-full text-sm; }
+    .tabel th { @apply text-left font-semibold text-tinta-2 px-4 py-2.5 border-b border-garis whitespace-nowrap; }
+    .tabel td { @apply px-4 py-3 border-b border-garis align-top; }
+    .tabel tbody tr:last-child td { @apply border-b-0; }
+    .tabel tbody tr:hover td { background: #fafbf9; }
+    .kanan { @apply text-right tabular-nums; }
+    .angka { @apply tabular-nums; }
+    .nav { @apply flex items-center gap-2.5 rounded-lg px-3 min-h-9 text-sm font-medium text-white/80 hover:text-white hover:bg-white/10; }
+    .nav-aktif { @apply bg-white/15 text-white font-semibold; }
+    .tab { @apply px-3 min-h-10 inline-flex items-center text-sm font-semibold text-tinta-2 border-b-2 border-transparent hover:text-tinta whitespace-nowrap; }
+    .tab-aktif { @apply text-daun border-daun; }
+    .prosa { @apply space-y-3 leading-7 max-w-[68ch]; }
+    .prosa ul { @apply list-disc pl-5 space-y-1; }
+}
+
+@media print {
+    .tanpa-cetak { display: none !important; }
+    body { background: #fff; }
+    .kartu { border: 0; }
+}

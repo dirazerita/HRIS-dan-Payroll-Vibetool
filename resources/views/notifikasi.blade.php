@@ -1,0 +1,3 @@
+<x-dynamic-component :component="auth()->user()->pengelola() ? 'tata' : 'saya'" judul="Notifikasi" kembali="/saya" lebar="max-w-3xl">
+<div class="kartu">@forelse ($n as $x)<a href="{{ $x->tautan ?: '#' }}" class="flex gap-3 border-b border-garis px-5 py-4 last:border-0 hover:bg-latar"><span class="mt-2 size-2 shrink-0 rounded-full {{ $x->dibaca_pada ? 'bg-garis-2' : 'bg-daun' }}"></span><span class="min-w-0"><b class="block">{{ $x->judul }}</b>@if ($x->isi)<span class="block text-sm text-tinta-2">{{ $x->isi }}</span>@endif<span class="text-xs text-tinta-2">{{ $x->created_at->diffForHumans() }}</span></span></a>@empty<x-kosong judul="Belum ada notifikasi" />@endforelse</div>
+</x-dynamic-component>

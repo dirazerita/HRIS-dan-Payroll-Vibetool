@@ -1,0 +1,1 @@
+<x-saya :judul="$f->nama" :sub="$f->uraian" kembali="/saya/pengajuan"><form method="post" action="/saya/formulir/{{ $f->id }}" class="kartu p-5 sm:p-6">@csrf<div class="grid gap-5 sm:grid-cols-2">@foreach ($kolom as $k)<x-isian :k="$k" />@endforeach</div><button type="submit" class="tombol mt-6">Kirim</button></form></x-saya>

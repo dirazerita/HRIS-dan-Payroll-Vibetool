@@ -1,0 +1,5 @@
+<x-tata judul="Kartu karyawan" sub="Cetak di kertas tebal. Kode QR di kartu ini bisa dipindai di kios absen."><x-slot:aksi><button type="button" class="tombol" onclick="print()"><x-ikon nama="cetak" kelas="size-4" />Cetak</button></x-slot:aksi>
+<div class="mx-auto w-[320px] overflow-hidden rounded-2xl border border-garis bg-kertas text-center shadow-sm"><div class="bg-daun-tua px-5 py-4 text-white"><p class="font-bold">{{ $k->perusahaan->nama }}</p></div>
+<div class="mx-auto -mt-0 mt-5 grid size-28 place-items-center overflow-hidden rounded-2xl bg-daun-muda text-3xl font-bold text-daun-tua">@if ($k->foto)<img src="/berkas/karyawan/{{ $k->id }}/foto" alt="" class="size-full object-cover">@else{{ inisial($k->nama) }}@endif</div>
+<p class="mt-3 text-lg font-bold leading-tight">{{ $k->nama }}</p><p class="text-sm text-tinta-2">{{ $k->jabatan?->nama }}</p><p class="mt-1 text-sm font-semibold angka">{{ $k->nik_karyawan }}</p><div class="mt-3 flex justify-center">{!! $qr !!}</div><p class="pb-5 font-mono text-xs">{{ $k->kode_kartu }}</p></div>
+</x-tata>

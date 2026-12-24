@@ -1,0 +1,17 @@
+{
+  "name": "HRIS & Payroll Vibetool",
+  "short_name": "HRIS",
+  "description": "Absen, cuti, slip gaji, dan pengajuan karyawan. Dibuat Oleh : Harindra Darmawan. Powered By Vibetool.Id",
+  "lang": "id",
+  "start_url": "/saya",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0a4a37",
+  "theme_color": "#0a4a37",
+  "icons": [
+    { "src": "/ikon/ikon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "/ikon/ikon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/ikon/ikon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/ikon/ikon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

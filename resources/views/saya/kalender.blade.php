@@ -1,0 +1,1 @@
+<x-saya judul="Kalender tim" sub="Rekan yang sudah disetujui tidak masuk. Alasannya tidak ditampilkan." kembali="/saya/lainnya"><div class="mb-4">@include('kehadiran.bulan')</div>@include('kehadiran.petak', ['tampilJenis' => false])</x-saya>

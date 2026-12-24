@@ -1,0 +1,278 @@
+<?php
+
+use App\Http\Controllers\AsistenController;
+use App\Http\Controllers\BerandaController;
+use App\Http\Controllers\BerkasController;
+use App\Http\Controllers\GajiController;
+use App\Http\Controllers\KaryawanController;
+use App\Http\Controllers\KehadiranController;
+use App\Http\Controllers\KinerjaController;
+use App\Http\Controllers\KomunitasController as Kom;
+use App\Http\Controllers\LaporanController;
+use App\Http\Controllers\LayananController;
+use App\Http\Controllers\MasukController;
+use App\Http\Controllers\ModulController;
+use App\Http\Controllers\PengaturanController;
+use App\Http\Controllers\RekrutmenController;
+use App\Http\Controllers\SayaController;
+use Illuminate\Support\Facades\Route;
+
+Route::pattern('id', '[0-9]+');
+
+// Halaman tanpa masuk
+Route::get('karier', [RekrutmenController::class, 'karier']);
+Route::get('karier/umpan.xml', [RekrutmenController::class, 'umpan']);
+Route::get('karier/{slug}', [RekrutmenController::class, 'lihatKarier']);
+Route::post('karier/{slug}', [RekrutmenController::class, 'lamar']);
+Route::get('lamaran/{token}', [RekrutmenController::class, 'status']);
+Route::post('lamaran/{token}/hapus', [RekrutmenController::class, 'hapusData']);
+Route::match(['get', 'post'], 'penawaran/{token}', [RekrutmenController::class, 'penawaran']);
+Route::match(['get', 'post'], 'tes/{token}', [RekrutmenController::class, 'tes']);
+Route::get('verifikasi/{kode}', [KaryawanController::class, 'verifikasi'])->middleware('throttle:30,1');
+Route::get('lapor', [Kom::class, 'lapor']);
+Route::post('lapor', [Kom::class, 'kirimLapor']);
+Route::get('lapor/pantau', [Kom::class, 'pantau']);
+Route::post('lapor/pantau', [Kom::class, 'lihatPantau']);
+Route::middleware('signed:t')->group(function () {
+    Route::get('kios/{lokasi}', [KehadiranController::class, 'kios'])->name('kios');
+    Route::get('kios/{lokasi}/qr', [KehadiranController::class, 'kiosQr'])->name('kios.qr');
+    Route::post('kios/{lokasi}/kartu', [KehadiranController::class, 'kiosKartu'])->name('kios.kartu');
+});
+Route::match(['get', 'post'], 'iclock/cdata', [KehadiranController::class, 'adms']);
+Route::get('iclock/getrequest', [KehadiranController::class, 'admsPerintah']);
+Route::post('iclock/devicecmd', [KehadiranController::class, 'admsPerintah']);
+
+Route::middleware('guest')->group(function () {
+    Route::get('masuk', [MasukController::class, 'formulir'])->name('login');
+    Route::post('masuk', [MasukController::class, 'masuk']);
+    Route::get('masuk/kode', [MasukController::class, 'kode']);
+    Route::post('masuk/kode', [MasukController::class, 'periksaKode']);
+    Route::get('lupa-sandi', [MasukController::class, 'lupa']);
+    Route::post('lupa-sandi', [MasukController::class, 'kirimTautan']);
+    Route::get('sandi-baru/{token}', [MasukController::class, 'sandiBaru']);
+    Route::post('sandi-baru', [MasukController::class, 'simpanSandiBaru']);
+});
+
+Route::middleware(['auth', 'aktif'])->group(function () {
+    Route::post('keluar', [MasukController::class, 'keluar']);
+    Route::get('akun', [MasukController::class, 'akun']);
+    Route::post('akun/sandi', [MasukController::class, 'gantiSandi']);
+    Route::post('akun/2fa', [MasukController::class, 'nyalakan2fa']);
+    Route::post('akun/2fa/mati', [MasukController::class, 'matikan2fa']);
+    Route::get('notifikasi', [BerandaController::class, 'notifikasi']);
+    Route::get('berkas/absen/{id}/{kolom}', [BerkasController::class, 'absen']);
+    Route::get('berkas/{kunci}/{id}/{kolom}', [BerkasController::class, 'modul']);
+    Route::get('persetujuan', [KehadiranController::class, 'persetujuan']);
+    Route::post('persetujuan/banyak', [KehadiranController::class, 'putuskanBanyak']);
+    Route::post('persetujuan/{id}', [KehadiranController::class, 'putuskan']);
+    Route::get('surat/{id}/pdf', [KaryawanController::class, 'pdfSurat']);
+    Route::post('orientasi/butir/{id}', [KaryawanController::class, 'centangOrientasi']);
+    Route::get('bukti-potong/{id}', [GajiController::class, 'pdfBukti']);
+    Route::post('wawancara/{id}/nilai', [RekrutmenController::class, 'nilaiWawancara']);
+
+    // Halaman karyawan
+    Route::prefix('saya')->group(function () {
+        Route::get('/', [SayaController::class, 'beranda']);
+        Route::post('absen', [SayaController::class, 'absen'])->middleware('throttle:60,1');
+        Route::get('absen-qr/{lokasi}/{langkah}/{tanda}', [KehadiranController::class, 'absenQr'])->whereNumber('langkah');
+        Route::post('jejak', [SayaController::class, 'jejak']);
+        Route::get('wajah', [SayaController::class, 'wajah']);
+        Route::post('wajah', [SayaController::class, 'daftarWajah']);
+        Route::post('wajah/cabut', [SayaController::class, 'cabutWajah']);
+        Route::get('kehadiran', [SayaController::class, 'kehadiran']);
+        Route::post('shift/{id}/ambil', [SayaController::class, 'ambilShift']);
+        Route::post('tukar/{id}', [SayaController::class, 'setujuTukar']);
+        Route::get('kunjungan', [SayaController::class, 'kunjungan']);
+        Route::post('kunjungan/{id?}', [SayaController::class, 'simpanKunjungan']);
+        Route::get('pengajuan', [SayaController::class, 'pengajuan']);
+        Route::get('ajukan/{jenis}', [SayaController::class, 'ajukan']);
+        Route::post('ajukan/{jenis}', [SayaController::class, 'simpanAjukan']);
+        Route::get('pengajuan/{jenis}/{id}', [SayaController::class, 'lihatPengajuan']);
+        Route::post('pengajuan/{jenis}/{id}/batal', [SayaController::class, 'batalkan']);
+        Route::post('dinas/{id}/laporan', [SayaController::class, 'laporDinas']);
+        Route::get('formulir/{id}', [SayaController::class, 'formulir']);
+        Route::post('formulir/{id}', [SayaController::class, 'isiFormulir']);
+        Route::get('slip', [SayaController::class, 'slip']);
+        Route::get('slip/{id}', [SayaController::class, 'lihatSlip']);
+        Route::get('slip/{id}/pdf', [SayaController::class, 'pdfSlip']);
+        Route::get('profil', [SayaController::class, 'profil']);
+        Route::get('profil/ubah', [SayaController::class, 'ubahProfil']);
+        Route::post('profil', [SayaController::class, 'simpanProfil']);
+        Route::get('orientasi', [SayaController::class, 'orientasi']);
+        Route::get('lainnya', [SayaController::class, 'lainnya']);
+        Route::get('kalender', [SayaController::class, 'kalender']);
+        Route::get('direktori', [KaryawanController::class, 'direktori']);
+        Route::get('surat/{id}', [KaryawanController::class, 'lihatSurat']);
+        Route::post('surat/{id}/ttd', [KaryawanController::class, 'tandaTanganiSurat']);
+        Route::get('asisten', [AsistenController::class, 'index']);
+        Route::post('asisten', [AsistenController::class, 'tanya'])->middleware('throttle:20,1');
+        Route::post('asisten/bersihkan', [AsistenController::class, 'bersihkan']);
+
+        Route::get('pengumuman', [Kom::class, 'pengumuman']);
+        Route::get('pengumuman/{id}', [Kom::class, 'lihatPengumuman']);
+        Route::post('pengumuman/{id}', [Kom::class, 'bacaPengumuman']);
+        Route::get('kebijakan', [Kom::class, 'kebijakan']);
+        Route::get('kebijakan/{id}', [Kom::class, 'lihatKebijakan']);
+        Route::post('kebijakan/{id}', [Kom::class, 'setujuKebijakan']);
+        Route::get('linimasa', [Kom::class, 'linimasa']);
+        Route::post('linimasa', [Kom::class, 'kirim']);
+        Route::post('linimasa/{id}/komentar', [Kom::class, 'komentar']);
+        Route::post('linimasa/{id}/suka', [Kom::class, 'suka']);
+        Route::post('linimasa/{id}/hapus', [Kom::class, 'hapusKiriman']);
+        Route::get('pujian', [Kom::class, 'pujian']);
+        Route::post('pujian', [Kom::class, 'beriPujian']);
+        Route::post('hadiah/{id}', [Kom::class, 'tukarPoin']);
+        Route::post('suasana', [Kom::class, 'suasana']);
+        Route::get('survei/{id}', [Kom::class, 'isiSurvei']);
+        Route::post('survei/{id}', [Kom::class, 'kirimSurvei']);
+        Route::get('tiket', [Kom::class, 'tiket']);
+        Route::post('tiket', [Kom::class, 'buatTiket']);
+        Route::get('tiket/{id}', [Kom::class, 'lihatTiket']);
+        Route::post('tiket/{id}', [Kom::class, 'balasTiket']);
+        Route::get('kursus', [Kom::class, 'kursus']);
+        Route::get('kursus/{id}', [Kom::class, 'lihatKursus']);
+        Route::post('kursus/{id}/materi/{materi}', [Kom::class, 'selesaiMateri'])->whereNumber('materi');
+        Route::post('kursus/{id}/kuis', [Kom::class, 'jawabKuis']);
+        Route::get('kursus/{id}/sertifikat', [Kom::class, 'sertifikatKursus']);
+        Route::post('pelatihan/{id}', [Kom::class, 'daftarPelatihan']);
+        Route::get('kinerja', [Kom::class, 'kinerja']);
+        Route::post('kinerja', [Kom::class, 'catatKemajuan']);
+        Route::get('penilaian', [Kom::class, 'penilaian']);
+        Route::match(['get', 'post'], 'penilaian/{id}', [Kom::class, 'isiPenilaian']);
+        Route::get('lowongan', [Kom::class, 'lowongan']);
+        Route::post('lowongan/{id}', [Kom::class, 'minat']);
+        Route::get('tugas', [Kom::class, 'tugas']);
+        Route::post('tugas/{id}', [Kom::class, 'ubahTugas']);
+        Route::get('ruang', [Kom::class, 'ruang']);
+        Route::post('ruang', [Kom::class, 'pesanRuang']);
+        Route::post('ruang/{id}/batal', [Kom::class, 'batalRuang']);
+        Route::get('insiden', [Kom::class, 'insiden']);
+        Route::post('insiden', [Kom::class, 'laporInsiden']);
+    });
+
+    // Ruang kerja HR dan atasan
+    Route::middleware('ruang')->group(function () {
+        Route::get('/', [BerandaController::class, 'index']);
+        Route::get('cari', [BerandaController::class, 'cari']);
+
+        Route::get('karyawan', [KaryawanController::class, 'daftar']);
+        Route::get('karyawan/{id}', [KaryawanController::class, 'lihat']);
+        Route::post('karyawan/{id}/akun', [KaryawanController::class, 'buatAkun']);
+        Route::post('karyawan/{id}/reset-sandi', [KaryawanController::class, 'resetSandi']);
+        Route::post('karyawan/{id}/hapus-wajah', [KaryawanController::class, 'hapusWajah']);
+        Route::get('karyawan/{id}/kartu', [KaryawanController::class, 'kartu']);
+        Route::get('bagan', [KaryawanController::class, 'bagan']);
+        Route::get('orientasi', [KaryawanController::class, 'orientasi']);
+        Route::post('orientasi', [KaryawanController::class, 'mulaiOrientasi']);
+        Route::get('surat', [KaryawanController::class, 'surat']);
+        Route::post('surat', [KaryawanController::class, 'buatSurat']);
+        Route::get('surat/{id}', [KaryawanController::class, 'lihatSurat']);
+        Route::post('surat/{id}', [KaryawanController::class, 'ubahSurat']);
+        Route::post('surat/{id}/terbit', [KaryawanController::class, 'terbitkanSurat']);
+        Route::get('phk', [KaryawanController::class, 'phk']);
+        Route::post('phk', [KaryawanController::class, 'simpanPhk']);
+        Route::post('phk/{id}/setujui', [KaryawanController::class, 'setujuiPhk']);
+
+        Route::get('kehadiran', [KehadiranController::class, 'harian']);
+        Route::get('kehadiran/rekap', [KehadiranController::class, 'rekap']);
+        Route::get('kehadiran/peta', [KehadiranController::class, 'peta']);
+        Route::post('kehadiran/impor', [KehadiranController::class, 'imporLog']);
+        Route::get('jadwal', [KehadiranController::class, 'jadwal']);
+        Route::post('jadwal', [KehadiranController::class, 'simpanJadwal']);
+        Route::post('jadwal/susun', [KehadiranController::class, 'susunJadwal']);
+        Route::get('kalender', [KehadiranController::class, 'kalender']);
+        Route::get('cuti/saldo', [KehadiranController::class, 'saldo']);
+        Route::post('cuti/saldo', [KehadiranController::class, 'jalankanSaldo']);
+
+        Route::get('gaji', [GajiController::class, 'daftar']);
+        Route::post('gaji', [GajiController::class, 'buat']);
+        Route::get('gaji/{id}', [GajiController::class, 'lihat']);
+        Route::post('gaji/{id}/hapus', [GajiController::class, 'hapus']);
+        Route::post('gaji/{id}/{aksi}', [GajiController::class, 'aksi']);
+        Route::get('gaji/{id}/slip/{slip}', [GajiController::class, 'slip'])->whereNumber('slip');
+        Route::get('gaji/{id}/slip/{slip}/pdf', [GajiController::class, 'pdf'])->whereNumber('slip');
+        Route::get('gaji/{id}/unduh/{jenis}', [GajiController::class, 'unduh']);
+        Route::get('pajak', [GajiController::class, 'pajak']);
+        Route::get('pajak/unduh/{jenis}', [GajiController::class, 'unduhPajak'])->whereIn('jenis', ['bpmp', 'xml', 'bpa1']);
+        Route::post('pajak/bukti', [GajiController::class, 'terbitkanBukti']);
+        Route::get('kalkulator', [GajiController::class, 'kalkulator']);
+        Route::get('merit', [GajiController::class, 'merit']);
+        Route::post('merit', [GajiController::class, 'buatMerit']);
+        Route::post('merit/{id}', [GajiController::class, 'simpanMerit']);
+        Route::get('aturan', [GajiController::class, 'aturan']);
+        Route::get('aturan/{id}', [GajiController::class, 'ubahAturan']);
+        Route::post('aturan/{id}', [GajiController::class, 'simpanAturan']);
+
+        Route::get('rekrutmen', [RekrutmenController::class, 'papan']);
+        Route::get('rekrutmen/{id}', [RekrutmenController::class, 'lihat']);
+        Route::post('rekrutmen/{id}/tahap', [RekrutmenController::class, 'pindah']);
+        Route::post('rekrutmen/{id}/catatan', [RekrutmenController::class, 'catat']);
+        Route::post('rekrutmen/{id}/skor', [RekrutmenController::class, 'nilaiUlang']);
+        Route::post('rekrutmen/{id}/wawancara', [RekrutmenController::class, 'jadwalkan']);
+        Route::get('wawancara/{id}/ics', [RekrutmenController::class, 'ics']);
+        Route::post('rekrutmen/{id}/tes', [RekrutmenController::class, 'kirimTes']);
+        Route::post('rekrutmen/{id}/penawaran', [RekrutmenController::class, 'tawarkan']);
+        Route::post('rekrutmen/{id}/terima', [RekrutmenController::class, 'terima']);
+
+        Route::get('kinerja', [KinerjaController::class, 'hasil']);
+        Route::get('kinerja/{id}', [KinerjaController::class, 'lihat']);
+        Route::post('kinerja/{id}/kalibrasi', [KinerjaController::class, 'kalibrasi']);
+        Route::get('talenta', [KinerjaController::class, 'talenta']);
+        Route::get('keahlian', [KinerjaController::class, 'keahlian']);
+
+        Route::get('tiket', [LayananController::class, 'tiket']);
+        Route::get('tiket/{id}', [LayananController::class, 'lihatTiket']);
+        Route::post('tiket/{id}', [LayananController::class, 'balasTiket']);
+        Route::get('pelanggaran', [LayananController::class, 'pelanggaran']);
+        Route::get('pelanggaran/{id}', [LayananController::class, 'lihatPelanggaran']);
+        Route::post('pelanggaran/{id}', [LayananController::class, 'balasPelanggaran']);
+        Route::get('survei/{id}/hasil', [LayananController::class, 'hasilSurvei']);
+        Route::get('suasana', [LayananController::class, 'suasana']);
+        Route::get('pengumuman/{id}/baca', [LayananController::class, 'bacaPengumuman']);
+        Route::get('papan-tugas', [LayananController::class, 'papan']);
+        Route::post('papan-tugas/{id}', [LayananController::class, 'pindahTugas']);
+
+        Route::get('analitik', [LaporanController::class, 'analitik']);
+        Route::get('laporan', [LaporanController::class, 'siap']);
+        Route::get('laporan/kustom', [LaporanController::class, 'kustom']);
+        Route::get('laporan/kustom/baru', [LaporanController::class, 'formKustom']);
+        Route::post('laporan/kustom', [LaporanController::class, 'simpanKustom']);
+        Route::get('laporan/kustom/{id}', [LaporanController::class, 'lihatKustom']);
+        Route::get('laporan/kustom/{id}/ubah', [LaporanController::class, 'formKustom']);
+        Route::post('laporan/kustom/{id}', [LaporanController::class, 'simpanKustom']);
+        Route::post('laporan/kustom/{id}/hapus', [LaporanController::class, 'hapusKustom']);
+        Route::get('laporan/{kunci}', [LaporanController::class, 'lihat']);
+
+        Route::get('pengaturan', [PengaturanController::class, 'umum']);
+        Route::post('pengaturan', [PengaturanController::class, 'simpan']);
+        Route::post('pengaturan/coba', [PengaturanController::class, 'cobaPesan']);
+        Route::get('pengguna', [PengaturanController::class, 'pengguna']);
+        Route::get('pengguna/baru', [PengaturanController::class, 'formPengguna']);
+        Route::post('pengguna', [PengaturanController::class, 'simpanPengguna']);
+        Route::get('pengguna/{id}', [PengaturanController::class, 'formPengguna']);
+        Route::post('pengguna/{id}', [PengaturanController::class, 'simpanPengguna']);
+        Route::post('pengguna/{id}/reset', [PengaturanController::class, 'resetPengguna']);
+        Route::get('peran', [PengaturanController::class, 'peran']);
+        Route::get('peran/baru', [PengaturanController::class, 'formPeran']);
+        Route::post('peran', [PengaturanController::class, 'simpanPeran']);
+        Route::get('peran/{id}', [PengaturanController::class, 'formPeran']);
+        Route::post('peran/{id}', [PengaturanController::class, 'simpanPeran']);
+        Route::post('peran/{id}/hapus', [PengaturanController::class, 'hapusPeran']);
+        Route::get('token', [PengaturanController::class, 'token']);
+        Route::post('token', [PengaturanController::class, 'buatToken']);
+        Route::post('token/{id}/cabut', [PengaturanController::class, 'hapusToken']);
+        Route::get('audit', [PengaturanController::class, 'audit']);
+
+        Route::get('m/{kunci}', [ModulController::class, 'daftar']);
+        Route::get('m/{kunci}/baru', [ModulController::class, 'baru']);
+        Route::get('m/{kunci}/ekspor', [ModulController::class, 'ekspor']);
+        Route::get('m/{kunci}/templat', [ModulController::class, 'templat']);
+        Route::post('m/{kunci}/impor', [ModulController::class, 'impor']);
+        Route::post('m/{kunci}', [ModulController::class, 'simpan']);
+        Route::get('m/{kunci}/{id}', [ModulController::class, 'lihat']);
+        Route::get('m/{kunci}/{id}/ubah', [ModulController::class, 'ubah']);
+        Route::post('m/{kunci}/{id}', [ModulController::class, 'simpan']);
+        Route::delete('m/{kunci}/{id}', [ModulController::class, 'hapus']);
+        Route::post('m/{kunci}/{id}/aksi/{aksi}', [ModulController::class, 'aksi']);
+    });
+});
