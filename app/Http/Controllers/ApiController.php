@@ -186,8 +186,9 @@ class ApiController extends Controller
 
     public function notifikasi()
     {
-        $n = $this->u()->notifikasi()->limit(50)->get()->map(fn ($x) => ['judul' => $x->judul, 'isi' => $x->isi, 'waktu' => tgl_jam($x->created_at), 'baru' => ! $x->dibaca_pada]);
-        $this->u()->notifikasi()->whereNull('dibaca_pada')->update(['dibaca_pada' => now()]);
+        $n = $this->u()->notifikasi()->limit(50)->get()->map(fn ($x) => ['id' => $x->id, 'judul' => $x->judul, 'isi' => $x->isi, 'waktu' => tgl_jam($x->created_at), 'baru' => ! $x->dibaca_pada]);
+        // Aplikasi HP mengintip kabar baru di latar belakang tanpa menandainya sudah dibaca.
+        request()->boolean('intip') || $this->u()->notifikasi()->whereNull('dibaca_pada')->update(['dibaca_pada' => now()]);
 
         return ['daftar' => $n];
     }

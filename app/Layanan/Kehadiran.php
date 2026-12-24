@@ -164,6 +164,9 @@ class Kehadiran
             if (Pengaturan::ambil('absen_lokasi') === 'tolak' && $keras = array_intersect($tanda, ['di_luar_radius', 'lokasi_palsu', 'tanpa_lokasi', 'jaringan_lain'])) {
                 throw ValidationException::withMessages(['lokasi' => self::kalimatTanda(reset($keras), $jarak, $lokasi)]);
             }
+            if (Pengaturan::ambil('absen_wajah') === 'tolak' && in_array('wajah_tidak_diperiksa', $tanda, true) && empty($o['luring'])) {
+                throw ValidationException::withMessages(['wajah' => 'Wajah belum diperiksa. Muat ulang halaman lalu ulangi absen.']);
+            }
             if (Pengaturan::ambil('absen_wajah') === 'tolak' && in_array('wajah_tidak_cocok', $tanda, true)) {
                 throw ValidationException::withMessages(['wajah' => 'Wajah tidak cocok dengan data yang didaftarkan. Coba lagi di tempat yang lebih terang.']);
             }

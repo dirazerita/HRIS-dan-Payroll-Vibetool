@@ -1,0 +1,1 @@
+<?xml version="1.0" encoding="utf-8"?><resources><style name="Tema" parent="android:Theme.Material.Light.NoActionBar"><item name="android:windowBackground">@color/latar</item></style><color name="latar">#F3F5F2</color><color name="daun_tua">#0A4A37</color></resources>

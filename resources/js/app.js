@@ -61,7 +61,7 @@ Alpine.data('absen', (atur) => ({
             const foto = this.foto ? this.potret() : null;
             if (this.foto && !foto) throw new Error('Foto belum siap. Tunggu gambar kamera muncul.');
             let sidik = null;
-            if (this.cekWajah && window.periksaWajah) sidik = await window.periksaWajah(this.$refs.video, (t) => { this.langkah = t; });
+            if (this.cekWajah && window.periksaWajah) sidik = await window.periksaWajah(this.$refs.video, (t) => { this.langkah = t; }).catch((e) => { if (navigator.onLine) throw e; return null; });
             const data = { jenis, mode: this.mode, waktu: new Date().toISOString(), foto, sidik, kunci_unik: crypto.randomUUID?.() ?? String(Date.now()) + Math.random(), ...(this.lokasi?.lintang ? this.lokasi : {}) };
             if (!navigator.onLine) { await this.simpanLuring(data); return; }
             try { const r = await kirimAbsen(data); this.pesan = r.pesan; setTimeout(() => location.reload(), 1200); }
@@ -86,6 +86,23 @@ Alpine.data('baris', (awal, kosong) => ({
     tambah() { this.isi.push({ ...kosong }); },
     hapus(i) { this.isi.splice(i, 1); if (!this.isi.length) this.tambah(); },
     naik(i) { if (i > 0) { const [x] = this.isi.splice(i, 1); this.isi.splice(i - 1, 0, x); } },
+}));
+
+Alpine.data('bacaStruk', () => ({
+    sibuk: false, pesan: '',
+    async baca() {
+        const f = this.$root.closest('form'); const b = f.elements.struk?.files[0];
+        if (!b) { this.pesan = 'Pilih foto struknya dulu.'; return; }
+        this.sibuk = true; this.pesan = '';
+        const d = new FormData(); d.append('struk', b);
+        try {
+            const r = await fetch('/saya/klaim/baca', { method: 'POST', headers: { Accept: 'application/json', 'X-CSRF-TOKEN': csrf() }, body: d });
+            const j = await r.json();
+            if (!r.ok) throw new Error(Object.values(j.errors ?? {})[0]?.[0] ?? j.message);
+            Object.entries(j).forEach(([n, v]) => { if (f.elements[n]) f.elements[n].value = v; });
+            this.pesan = 'Isian sudah diisi dari struk. Periksa dulu sebelum mengirim.';
+        } catch (e) { this.pesan = e.message || 'Struk belum bisa dibaca. Isi sendiri formulirnya.'; } finally { this.sibuk = false; }
+    },
 }));
 
 Alpine.data('ttd', () => ({

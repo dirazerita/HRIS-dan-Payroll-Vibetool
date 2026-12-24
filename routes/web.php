@@ -38,6 +38,8 @@ Route::middleware('signed:t')->group(function () {
     Route::get('kios/{lokasi}/qr', [KehadiranController::class, 'kiosQr'])->name('kios.qr');
     Route::post('kios/{lokasi}/kartu', [KehadiranController::class, 'kiosKartu'])->name('kios.kartu');
 });
+Route::get('kalender/{id}.ics', [SayaController::class, 'ical'])->middleware(['signed', 'throttle:30,1'])->name('ical');
+Route::view('wajah-hp', 'publik.wajah-hp'); // dibuka aplikasi Android untuk mencocokkan wajah di HP
 Route::match(['get', 'post'], 'iclock/cdata', [KehadiranController::class, 'adms']);
 Route::get('iclock/getrequest', [KehadiranController::class, 'admsPerintah']);
 Route::post('iclock/devicecmd', [KehadiranController::class, 'admsPerintah']);
@@ -47,6 +49,8 @@ Route::middleware('guest')->group(function () {
     Route::post('masuk', [MasukController::class, 'masuk']);
     Route::get('masuk/kode', [MasukController::class, 'kode']);
     Route::post('masuk/kode', [MasukController::class, 'periksaKode']);
+    Route::get('masuk/google', [MasukController::class, 'google'])->middleware('throttle:30,1');
+    Route::get('masuk/google/kembali', [MasukController::class, 'googleKembali'])->middleware('throttle:30,1');
     Route::get('lupa-sandi', [MasukController::class, 'lupa']);
     Route::post('lupa-sandi', [MasukController::class, 'kirimTautan']);
     Route::get('sandi-baru/{token}', [MasukController::class, 'sandiBaru']);
@@ -85,6 +89,7 @@ Route::middleware(['auth', 'aktif'])->group(function () {
         Route::get('kunjungan', [SayaController::class, 'kunjungan']);
         Route::post('kunjungan/{id?}', [SayaController::class, 'simpanKunjungan']);
         Route::get('pengajuan', [SayaController::class, 'pengajuan']);
+        Route::post('klaim/baca', [SayaController::class, 'bacaStruk'])->middleware('throttle:20,60');
         Route::get('ajukan/{jenis}', [SayaController::class, 'ajukan']);
         Route::post('ajukan/{jenis}', [SayaController::class, 'simpanAjukan']);
         Route::get('pengajuan/{jenis}/{id}', [SayaController::class, 'lihatPengajuan']);

@@ -28,6 +28,7 @@ class PengaturanController extends Controller
         'akun_beban_gaji' => 'required|string|max:20', 'akun_utang_gaji' => 'required|string|max:20', 'akun_utang_pph' => 'required|string|max:20', 'akun_utang_bpjs' => 'required|string|max:20', 'akun_beban_bpjs' => 'required|string|max:20', 'akun_piutang_karyawan' => 'required|string|max:20',
         'email_aktif' => 'boolean', 'email_host' => 'required_if:email_aktif,1|nullable|string|max:190', 'email_port' => 'nullable|integer|between:1,65535', 'email_pengguna' => 'required_if:email_aktif,1|nullable|string|max:190', 'email_sandi' => 'nullable|string|max:300', 'email_pengirim' => 'nullable|email',
         'wa_aktif' => 'boolean', 'wa_penyedia' => 'required|in:fonnte,cloud_api', 'wa_token' => 'nullable|string|max:1000', 'wa_nomor_id' => 'nullable|string|max:60', 'ai_aktif' => 'boolean', 'ai_model' => 'required|string|max:60|regex:/^[a-z0-9.\-]+$/', 'ai_kunci' => 'nullable|string|max:300',
+        'google_aktif' => 'boolean', 'google_id' => 'required_if:google_aktif,1|nullable|string|max:300', 'google_rahasia' => 'nullable|string|max:300', 'google_domain' => 'nullable|string|max:190|regex:/^[a-z0-9.\-]+$/',
     ];
 
     public function umum()
@@ -43,8 +44,8 @@ class PengaturanController extends Controller
         $this->harus('pengaturan', 'kelola');
         $this->harusSemua();
         $aturan = array_intersect_key(self::KUNCI, $r->all());
-        $d = $r->validate($aturan, ['required_if' => 'Isi :attribute dulu sebelum menyalakan email.'], ['email_host' => 'server SMTP', 'email_pengguna' => 'nama pengguna SMTP']);
-        foreach (['wa_aktif' => 'wa_token', 'ai_aktif' => 'ai_kunci', 'email_aktif' => 'email_sandi'] as $nyala => $kunci) {
+        $d = $r->validate($aturan, ['required_if' => 'Isi :attribute dulu sebelum menyalakan.'], ['google_id' => 'ID klien Google', 'google_domain' => 'domain', 'email_host' => 'server SMTP', 'email_pengguna' => 'nama pengguna SMTP']);
+        foreach (['wa_aktif' => 'wa_token', 'ai_aktif' => 'ai_kunci', 'email_aktif' => 'email_sandi', 'google_aktif' => 'google_rahasia'] as $nyala => $kunci) {
             if ($r->boolean($nyala) && blank($d[$kunci] ?? null) && blank(Pengaturan::ambil($kunci))) {
                 throw ValidationException::withMessages([$kunci => 'Isi kuncinya dulu sebelum menyalakan.']);
             }

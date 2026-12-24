@@ -13,6 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
@@ -40,13 +41,54 @@ class MasukController extends Controller
             throw ValidationException::withMessages(['email' => 'Email atau kata sandi salah.']);
         }
         RateLimiter::clear($kunci);
+
+        return $this->langkahDua($r, $u, $r->boolean('ingat'));
+    }
+
+    private function langkahDua(Request $r, User $u, bool $ingat)
+    {
         if ($u->totp_aktif) {
-            $r->session()->put('masuk_2fa', ['id' => $u->id, 'ingat' => $r->boolean('ingat'), 'sampai' => now()->addMinutes(10)->timestamp]);
+            $r->session()->put('masuk_2fa', ['id' => $u->id, 'ingat' => $ingat, 'sampai' => now()->addMinutes(10)->timestamp]);
 
             return redirect('/masuk/kode');
         }
 
-        return $this->selesai($r, $u, $r->boolean('ingat'));
+        return $this->selesai($r, $u, $ingat);
+    }
+
+    // ---- Masuk dengan Google (OpenID Connect) ----
+
+    public function google(Request $r)
+    {
+        abort_unless(Pengaturan::nyala('google_aktif'), 404);
+        $r->session()->put('google_state', $s = Str::random(40));
+
+        return redirect('https://accounts.google.com/o/oauth2/v2/auth?'.http_build_query(array_filter(['client_id' => Pengaturan::ambil('google_id'), 'redirect_uri' => url('/masuk/google/kembali'), 'response_type' => 'code', 'scope' => 'openid email', 'state' => $s, 'prompt' => 'select_account', 'hd' => Pengaturan::ambil('google_domain')])));
+    }
+
+    public function googleKembali(Request $r)
+    {
+        abort_unless(Pengaturan::nyala('google_aktif'), 404);
+        $s = (string) $r->session()->pull('google_state');
+        if ($s === '' || ! hash_equals($s, (string) $r->query('state')) || ! $r->query('code')) {
+            return redirect('/masuk')->with('gagal', 'Masuk dengan Google dibatalkan.');
+        }
+        $email = rescue(function () use ($r) {
+            $t = Http::asForm()->timeout(15)->post('https://oauth2.googleapis.com/token', ['code' => (string) $r->query('code'), 'client_id' => Pengaturan::ambil('google_id'), 'client_secret' => Pengaturan::ambil('google_rahasia'), 'redirect_uri' => url('/masuk/google/kembali'), 'grant_type' => 'authorization_code'])->throw()->json('access_token');
+            $p = Http::withToken($t)->timeout(15)->get('https://openidconnect.googleapis.com/v1/userinfo')->throw()->json();
+            $d = Pengaturan::ambil('google_domain');
+
+            return ($p['email_verified'] ?? false) === true && (! $d || strcasecmp((string) ($p['hd'] ?? ''), $d) === 0) ? Str::lower((string) $p['email']) : null;
+        });
+        // Akun tidak dibuat otomatis: emailnya harus sudah didaftarkan HR.
+        $u = $email ? User::where('email', $email)->where('aktif', true)->first() : null;
+        if (! $u) {
+            Audit::tulis('gagal masuk', 'users', null, null, ['lewat' => 'Google']);
+
+            return redirect('/masuk')->with('gagal', $email ? 'Akun Google itu belum terdaftar di aplikasi ini. Hubungi HR.' : 'Akun Google itu tidak bisa dipakai. Coba akun lain.');
+        }
+
+        return $this->langkahDua($r, $u, false);
     }
 
     private function selesai(Request $r, User $u, bool $ingat)

@@ -13,6 +13,7 @@ use App\Models\Persetujuan;
 use App\Models\Shift;
 use App\Models\ShiftTerbuka;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class KehadiranTest extends TestCase
@@ -51,6 +52,20 @@ class KehadiranTest extends TestCase
         $this->ketuk('masuk', ['lintang' => -6.3], 'felix')->assertStatus(422)->assertJsonValidationErrors('lokasi');
         $this->ketuk('masuk', ['palsu' => true], 'felix')->assertStatus(422);
         $this->ketuk('masuk', ['lintang' => -6.3, 'mode' => 'rumah'], 'felix')->assertOk();
+    }
+
+    public function test_cocokkan_wajah(): void
+    {
+        $this->travelTo('2026-12-28 07:55:00');
+        $k = $this->orang('Citra');
+        $a = array_fill(0, 128, 0.1);
+        $k->update(['sidik_wajah' => $a]);
+        $this->assertStringNotContainsString('0.1', (string) DB::table('karyawan')->where('id', $k->id)->value('sidik_wajah'));
+        Pengaturan::simpan('absen_wajah', 'tolak');
+        $this->get('/wajah-hp')->assertOk();
+        $this->ketuk('masuk')->assertStatus(422)->assertJsonValidationErrors('wajah');
+        $this->ketuk('masuk', ['sidik' => array_fill(0, 128, -0.1)])->assertStatus(422);
+        $this->ketuk('masuk', ['sidik' => $a])->assertOk();
     }
 
     public function test_absen_luring_tidak_tercatat_dua_kali(): void

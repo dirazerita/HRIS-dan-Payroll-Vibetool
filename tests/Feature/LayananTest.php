@@ -85,7 +85,7 @@ class LayananTest extends TestCase
         $u = auth()->id();
         $baris = (array) DB::table('laporan_pelanggaran')->where('id', $l->id)->first();
         $this->assertStringNotContainsString('Cerita rahasia', json_encode($baris));
-        $this->assertSame(0, DB::table('audit_log')->where('user_id', $u)->where('tabel', 'laporan_pelanggaran')->count());
+        $this->assertSame(0, DB::table('audit_log')->where('user_id', $u)->where('objek', 'laporan_pelanggaran')->count());
         $this->post('/lapor/pantau', ['kode' => $l->kode, 'sandi' => 'salah'])->assertSessionHasErrors();
         $this->sebagai('hr')->get("/pelanggaran/{$l->id}")->assertForbidden();
         $this->sebagai('pemilik')->get("/pelanggaran/{$l->id}")->assertOk()->assertSee('Cerita rahasia');

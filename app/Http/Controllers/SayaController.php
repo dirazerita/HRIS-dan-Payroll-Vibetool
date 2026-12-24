@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Layanan\AlurPengajuan;
+use App\Layanan\BacaStruk;
 use App\Layanan\Kehadiran;
 use App\Layanan\Pemberitahuan;
 use App\Layanan\PengelolaCuti;
@@ -38,6 +39,7 @@ use App\Models\SlipGaji;
 use App\Models\SuasanaHati;
 use App\Models\Survei;
 use App\Models\TukarShift;
+use App\Models\User;
 use App\Modul\Kolom;
 use App\Modul\Modul;
 use App\Modul\Pengait;
@@ -45,6 +47,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -383,6 +386,53 @@ class SayaController extends Controller
         $x = self::simpanPengajuan($this->k(), $jenis, $r);
 
         return redirect("/saya/pengajuan/{$jenis}/{$x->id}")->with('ok', 'Pengajuan dikirim.');
+    }
+
+    /** Usulan isian klaim dari foto struk, bila HR sudah menyalakan AI. */
+    public function bacaStruk(Request $r)
+    {
+        abort_unless(BacaStruk::nyala(), 404);
+        $f = $r->validate(['struk' => 'required|image|max:10240|mimes:jpg,jpeg,png,webp'], ['struk.*' => 'Pembaca struk hanya menerima foto JPG, PNG, atau WEBP.'])['struk'];
+        $g = @imagecreatefromstring((string) file_get_contents($f->getRealPath()));
+        abort_unless($g, 422, 'Foto tidak bisa dibaca.');
+        if (imagesx($g) > 1600) {
+            $g = imagescale($g, 1600);
+        }
+        ob_start();
+        imagejpeg($g, null, 85);
+        $h = BacaStruk::baca(ob_get_clean());
+        abort_unless($h, 422, 'Isi struk belum terbaca. Isi sendiri formulirnya.');
+
+        return $h;
+    }
+
+    /** Alamat kalender pribadi untuk Google Calendar, Outlook, atau kalender HP. */
+    public static function tautanIcal(User $u): string
+    {
+        return URL::signedRoute('ical', ['id' => $u->id, 'v' => substr(hash('sha256', $u->password), 0, 12)]);
+    }
+
+    public function ical(Request $r, int $id)
+    {
+        $u = User::with('karyawan')->where('aktif', true)->findOrFail($id);
+        abort_unless(hash_equals(substr(hash('sha256', $u->password), 0, 12), (string) $r->query('v')) && $u->karyawan, 404);
+        $k = $u->karyawan;
+        $dari = today()->subMonths(2)->toDateString();
+        $b = fn (string $t) => str_replace(['\\', ';', ',', "\r", "\n"], ['\\\\', '\;', '\,', '', '\n'], $t);
+        $isi = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Vibetool//HRIS//ID', 'X-WR-CALNAME:'.$b(Pengaturan::ambil('nama_aplikasi'))];
+        $acara = function (string $uid, Carbon $m, Carbon $s, string $judul) use (&$isi, $b) {
+            array_push($isi, 'BEGIN:VEVENT', "UID:{$uid}@".parse_url(config('app.url'), PHP_URL_HOST), 'DTSTAMP:'.now()->utc()->format('Ymd\THis\Z'), 'DTSTART;VALUE=DATE:'.$m->format('Ymd'), 'DTEND;VALUE=DATE:'.$s->copy()->addDay()->format('Ymd'), 'SUMMARY:'.$b($judul), 'END:VEVENT');
+        };
+        foreach (HariLibur::where('tanggal', '>=', $dari)->where(fn ($q) => $q->whereNull('perusahaan_id')->orWhere('perusahaan_id', $k->perusahaan_id))->get() as $l) {
+            $acara("libur-{$l->id}", $l->tanggal, $l->tanggal, $l->nama);
+        }
+        $tim = Karyawan::where('departemen_id', $k->departemen_id)->where('perusahaan_id', $k->perusahaan_id)->where('status', 'aktif')->pluck('id');
+        foreach (Cuti::with('karyawan', 'jenisCuti')->whereIn('karyawan_id', $tim->push($k->id))->where('status', 'disetujui')->where('selesai', '>=', $dari)->get() as $c) {
+            $acara("cuti-{$c->id}", $c->mulai, $c->selesai, $c->karyawan_id === $k->id ? $c->jenisCuti->nama : $c->karyawan->nama.' tidak masuk');
+        }
+        $isi[] = 'END:VCALENDAR';
+
+        return response(implode("\r\n", $isi)."\r\n", 200, ['Content-Type' => 'text/calendar; charset=utf-8']);
     }
 
     public function lihatPengajuan(string $jenis, int $id)
