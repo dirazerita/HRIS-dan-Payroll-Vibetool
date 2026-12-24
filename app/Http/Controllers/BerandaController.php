@@ -9,10 +9,12 @@ use App\Layanan\Kehadiran;
 use App\Layanan\TugasHarian;
 use App\Models\Absensi;
 use App\Models\Cuti;
+use App\Models\HariLibur;
 use App\Models\Karyawan;
 use App\Models\Lamaran;
 use App\Models\PeriodeGaji;
 use App\Models\Tiket;
+use App\Models\User;
 use App\Penggajian\Regulasi;
 use Illuminate\Http\Request;
 
@@ -51,7 +53,7 @@ class BerandaController extends Controller
         return view('beranda', $d);
     }
 
-    private function mendekat(\App\Models\User $u): array
+    private function mendekat(User $u): array
     {
         $h = [];
         foreach (TugasHarian::mendekat(45, $u) as $jenis => $isi) {
@@ -71,7 +73,7 @@ class BerandaController extends Controller
 
     private function hariRayaBerikut(): ?array
     {
-        $l = \App\Models\HariLibur::where('jenis', 'nasional')->where('nama', 'like', '%Idul%itri%')->where('tanggal', '>=', today()->toDateString())->orderBy('tanggal')->first();
+        $l = HariLibur::where('jenis', 'nasional')->where('nama', 'like', '%Idul%itri%')->where('tanggal', '>=', today()->toDateString())->orderBy('tanggal')->first();
 
         return $l && $l->tanggal->diffInDays(today(), true) <= 90 ? ['hari' => $l->tanggal, 'batas' => $l->tanggal->copy()->subDays(Regulasi::pada($l->tanggal)->ambil('thr', 'hari_sebelum'))] : null;
     }

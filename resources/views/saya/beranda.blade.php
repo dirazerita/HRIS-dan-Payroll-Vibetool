@@ -2,10 +2,11 @@
 <x-saya judul="Beranda" polos><x-slot:kepala>@if ($atur['cekWajah'])@vite('resources/js/wajah.js')@endif</x-slot:kepala>
 <div class="mb-5"><h1>Halo, {{ $k->panggilan ?: strtok($k->nama, ' ') }}</h1><p class="text-sm text-tinta-2">{{ tgl(today(), 'dddd, D MMMM YYYY') }}. {{ $jadwal['libur'] || ! $s ? ($jadwal['nama_libur'] ? 'Libur, '.$jadwal['nama_libur'] : 'Anda libur hari ini') : $s->nama.', '.substr($s->masuk, 0, 5).' sampai '.substr($s->pulang, 0, 5) }}</p></div>
 <div class="grid gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-<section class="kartu overflow-hidden" x-data="absen(@js($atur))">
+<section class="kartu overflow-hidden" x-data="absen(@js($atur + ['lengkap' => (bool) $lengkap]))">
   <div class="bg-daun-tua p-5 text-white"><p class="text-5xl font-bold angka" x-text="jam" aria-live="off"></p><div class="mt-3 flex gap-8 text-sm"><p><span class="block text-white/70">Masuk</span><b class="text-lg angka">{{ $absen?->masuk ? jam($absen->masuk) : 'Belum' }}</b></p><p><span class="block text-white/70">Pulang</span><b class="text-lg angka">{{ $absen?->pulang ? jam($absen->pulang) : 'Belum' }}</b></p>@if ($absen?->telat_menit)<p><span class="block text-white/70">Telat</span><b class="text-lg angka">{{ $absen->telat_menit }} menit</b></p>@endif</div></div>
   <div class="space-y-4 p-5">
-    @if ($lengkap)<p class="rounded-lg bg-daun-muda px-4 py-3 text-sm font-medium text-daun-tua">Absen hari ini sudah lengkap. Selamat beristirahat.</p>@else
+    @if ($lengkap)<p x-show="!luring" class="rounded-lg bg-daun-muda px-4 py-3 text-sm font-medium text-daun-tua">Absen hari ini sudah lengkap. Selamat beristirahat.</p>@endif
+    <div x-show="!lengkap || luring" class="space-y-4">
     @if ($atur['wajahAktif'] && ! $k->sidik_wajah)<a href="/saya/wajah" class="block rounded-lg bg-kunyit-muda px-4 py-3 text-sm font-semibold">Daftarkan wajah Anda dulu supaya absen bisa dicocokkan. Buka pendaftaran</a>@endif
     <div x-show="foto" class="relative overflow-hidden rounded-xl bg-tinta"><video x-ref="video" autoplay playsinline muted class="aspect-[4/3] w-full -scale-x-100 object-cover"></video><p x-show="langkah" x-text="langkah" x-cloak class="absolute inset-x-0 bottom-0 bg-tinta/75 p-3 text-center font-semibold text-white" role="status"></p></div>
     @unless ($pulang)<fieldset class="grid grid-cols-3 gap-2"><legend class="label">Bekerja dari</legend>@foreach (['kantor' => 'Kantor', 'rumah' => 'Rumah', 'dinas' => 'Dinas'] as $a => $n)<label class="grid min-h-11 cursor-pointer place-items-center rounded-lg border border-garis-2 text-sm font-semibold has-checked:border-daun has-checked:bg-daun-muda has-checked:text-daun-tua"><input type="radio" class="sr-only" value="{{ $a }}" x-model="mode">{{ $n }}</label>@endforeach</fieldset>@endunless
@@ -13,7 +14,9 @@
     <p x-show="luring" x-cloak class="rounded-lg bg-kunyit-muda px-4 py-3 text-sm">Tidak ada internet. Absen tetap bisa dilakukan dan dikirim nanti.</p>
     <p x-show="antre > 0" x-cloak class="text-sm"><b x-text="antre"></b> absen menunggu dikirim.</p>
     <p x-show="pesan" x-cloak x-text="pesan" role="status" class="rounded-lg bg-daun-muda px-4 py-3 text-sm font-medium text-daun-tua"></p><p x-show="galat" x-cloak x-text="galat" role="alert" class="rounded-lg bg-bata-muda px-4 py-3 text-sm font-medium text-[#8f2a20]"></p>
-    <button type="button" class="tombol min-h-14 w-full text-base" :disabled="sibuk" @click="tekan('{{ $pulang ? 'pulang' : 'masuk' }}')"><span x-show="!sibuk">{{ $pulang ? 'Absen pulang' : 'Absen masuk' }}</span><span x-show="sibuk" x-cloak>Sedang diproses</span></button>@endif
+    @unless ($lengkap)<button type="button" x-show="!luring" class="tombol min-h-14 w-full text-base" :disabled="sibuk" @click="tekan('{{ $pulang ? 'pulang' : 'masuk' }}')"><span x-show="!sibuk">{{ $pulang ? 'Absen pulang' : 'Absen masuk' }}</span><span x-show="sibuk" x-cloak>Sedang diproses</span></button>@endunless
+    <div x-show="luring" x-cloak class="grid grid-cols-2 gap-2"><button type="button" class="tombol min-h-14" :disabled="sibuk" @click="tekan('masuk')">Simpan masuk</button><button type="button" class="tombol min-h-14" :disabled="sibuk" @click="tekan('pulang')">Simpan pulang</button></div>
+    </div>
   </div>
 </section>
 <div class="space-y-5">

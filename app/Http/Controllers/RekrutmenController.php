@@ -6,7 +6,6 @@ use App\Dukungan\Lingkup;
 use App\Layanan\Otomasi;
 use App\Layanan\Pemberitahuan;
 use App\Layanan\PenilaiCv;
-use App\Layanan\TugasHarian;
 use App\Models\HasilTes;
 use App\Models\Karyawan;
 use App\Models\Lamaran;
@@ -17,10 +16,13 @@ use App\Models\Pengaturan;
 use App\Models\PesanKeluar;
 use App\Models\Tes;
 use App\Models\Wawancara;
+use App\Modul\Pengait;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -28,7 +30,7 @@ class RekrutmenController extends Controller
 {
     public const TAHAP = ['masuk' => 'Lamaran masuk', 'disaring' => 'Disaring', 'tes' => 'Tes', 'wawancara' => 'Wawancara', 'penawaran' => 'Penawaran', 'diterima' => 'Diterima', 'ditolak' => 'Ditolak'];
 
-    private function lamaran(): \Illuminate\Database\Eloquent\Builder
+    private function lamaran(): Builder
     {
         $this->harus('rekrutmen');
         $a = $this->u()->perusahaan_akses;
@@ -170,7 +172,7 @@ class RekrutmenController extends Controller
         $k = DB::transaction(function () use ($l, $d, $p) {
             $k = Karyawan::create(['perusahaan_id' => $l->lowongan->perusahaan_id, 'nik_karyawan' => $d['nik_karyawan'], 'nama' => $l->pelamar->nama, 'email' => $l->pelamar->email, 'telepon' => $l->pelamar->telepon, 'departemen_id' => $l->lowongan->departemen_id, 'jabatan_id' => $l->lowongan->jabatan_id, 'status_kerja' => $p?->status_kerja ?? $l->lowongan->jenis_kerja ?? 'PKWT', 'tanggal_masuk' => $d['tanggal_masuk'], 'gaji_pokok' => $p?->gaji_pokok ?? 0, 'status' => 'aktif']);
             $l->update(['tahap' => 'diterima', 'karyawan_id' => $k->id, 'masuk_tahap_pada' => now()]);
-            \App\Modul\Pengait::sesudahSimpan('karyawan', $k, true);
+            Pengait::sesudahSimpan('karyawan', $k, true);
             if (Lamaran::where('lowongan_id', $l->lowongan_id)->where('tahap', 'diterima')->count() >= $l->lowongan->kuota) {
                 $l->lowongan->update(['status' => 'ditutup']);
             }
@@ -254,7 +256,7 @@ class RekrutmenController extends Controller
     {
         $l = Lamaran::with('pelamar')->where('token', $token)->whereNull('karyawan_id')->firstOrFail();
         $p = $l->pelamar;
-        $p->cv && \Illuminate\Support\Facades\Storage::disk('local')->delete($p->cv);
+        $p->cv && Storage::disk('local')->delete($p->cv);
         $p->delete();
 
         return redirect('/karier')->with('ok', 'Data lamaran Anda sudah dihapus.');

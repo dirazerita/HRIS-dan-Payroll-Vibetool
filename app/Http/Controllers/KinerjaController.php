@@ -11,6 +11,7 @@ use App\Models\Karyawan;
 use App\Models\Kompetensi;
 use App\Models\KompetensiJabatan;
 use App\Models\KompetensiKaryawan;
+use App\Models\Kpi;
 use App\Models\Penilaian;
 use App\Models\SiklusKinerja;
 use Illuminate\Http\Request;
@@ -41,7 +42,7 @@ class KinerjaController extends Controller
         $p = Penilaian::where('siklus_kinerja_id', $h->siklus_kinerja_id)->where('karyawan_id', $h->karyawan_id)->where('status', 'selesai')->get();
 
         // Nama rekan dan bawahan yang menilai tidak ditampilkan.
-        return view('kinerja.lihat', ['h' => $h, 'nilai' => $p->groupBy('peran_penilai')->map(fn ($g) => $g->avg('nilai')), 'komentar' => $p->shuffle(), 'kpi' => \App\Models\Kpi::where('siklus_kinerja_id', $h->siklus_kinerja_id)->where('karyawan_id', $h->karyawan_id)->get(), 'kelola' => $this->u()->bisa('kinerja', 'kelola') && $this->u()->lingkup() === 'semua']);
+        return view('kinerja.lihat', ['h' => $h, 'nilai' => $p->groupBy('peran_penilai')->map(fn ($g) => $g->avg('nilai')), 'komentar' => $p->shuffle(), 'kpi' => Kpi::where('siklus_kinerja_id', $h->siklus_kinerja_id)->where('karyawan_id', $h->karyawan_id)->get(), 'kelola' => $this->u()->bisa('kinerja', 'kelola') && $this->u()->lingkup() === 'semua']);
     }
 
     public function kalibrasi(Request $r, int $id)

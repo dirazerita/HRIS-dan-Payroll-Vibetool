@@ -15,6 +15,7 @@ use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\IpUtils;
 
 class Kehadiran
 {
@@ -94,7 +95,7 @@ class Kehadiran
     /**
      * Satu ketukan absen dari HP, kios, mesin, atau antrean luring.
      *
-     * @param array{sumber?:string,lintang?:float|null,bujur?:float|null,akurasi?:float|null,palsu?:bool,foto?:string|null,luring?:bool,mode?:string,skor_wajah?:float|null,ip?:string|null,kunci_unik?:string|null,mesin_absen_id?:int|null,mentah?:array|null} $o
+     * @param  array{sumber?:string,lintang?:float|null,bujur?:float|null,akurasi?:float|null,palsu?:bool,foto?:string|null,luring?:bool,mode?:string,skor_wajah?:float|null,ip?:string|null,kunci_unik?:string|null,mesin_absen_id?:int|null,mentah?:array|null}  $o
      */
     public static function catat(Karyawan $k, string $jenis, CarbonInterface $waktu, array $o = []): Absensi
     {
@@ -150,7 +151,7 @@ class Kehadiran
                 $tanda[] = 'luring';
             }
             $ipIzin = array_filter(array_map('trim', preg_split('/[\s,]+/', (string) $lokasi?->ip_izin)));
-            if ($ipIzin && ! empty($o['ip']) && ($o['mode'] ?? 'kantor') === 'kantor' && ! \Symfony\Component\HttpFoundation\IpUtils::checkIp($o['ip'], $ipIzin)) {
+            if ($ipIzin && ! empty($o['ip']) && ($o['mode'] ?? 'kantor') === 'kantor' && ! IpUtils::checkIp($o['ip'], $ipIzin)) {
                 $tanda[] = 'jaringan_lain';
             }
             if (Pengaturan::ambil('absen_wajah') !== 'mati' && in_array($o['sumber'] ?? 'web', ['web', 'android', 'kios'], true)) {

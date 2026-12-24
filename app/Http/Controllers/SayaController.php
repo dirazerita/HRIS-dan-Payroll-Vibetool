@@ -2,29 +2,41 @@
 
 namespace App\Http\Controllers;
 
-use App\Dukungan\Lingkup;
 use App\Layanan\AlurPengajuan;
 use App\Layanan\Kehadiran;
+use App\Layanan\Pemberitahuan;
 use App\Layanan\PengelolaCuti;
 use App\Layanan\SetelahDisetujui;
 use App\Layanan\SiarPengumuman;
 use App\Models\Absensi;
+use App\Models\Artikel;
+use App\Models\Aset;
 use App\Models\BuktiPotong;
 use App\Models\Cuti;
+use App\Models\DaftarTugasButir;
 use App\Models\Dasar;
 use App\Models\Formulir;
+use App\Models\HariLibur;
+use App\Models\IkutSurvei;
 use App\Models\IsianFormulir;
+use App\Models\Jadwal;
 use App\Models\JejakLokasi;
 use App\Models\JenisCuti;
 use App\Models\Karyawan;
+use App\Models\KemajuanKursus;
 use App\Models\Kunjungan;
+use App\Models\Kursus;
 use App\Models\Pengaturan;
+use App\Models\Penilaian;
+use App\Models\PerjalananDinas;
 use App\Models\Persetujuan;
 use App\Models\PerubahanData;
+use App\Models\SetujuArtikel;
 use App\Models\ShiftTerbuka;
 use App\Models\ShiftTerbukaAmbil;
 use App\Models\SlipGaji;
 use App\Models\SuasanaHati;
+use App\Models\Survei;
 use App\Models\TukarShift;
 use App\Modul\Kolom;
 use App\Modul\Modul;
@@ -86,26 +98,26 @@ class SayaController extends Controller
     private function kerjaan(Karyawan $k): array
     {
         $h = [];
-        $n = \App\Models\Penilaian::where('penilai_id', $k->id)->where('status', 'menunggu')->whereHas('siklusKinerja', fn ($q) => $q->where('status', 'berjalan'))->count();
+        $n = Penilaian::where('penilai_id', $k->id)->where('status', 'menunggu')->whereHas('siklusKinerja', fn ($q) => $q->where('status', 'berjalan'))->count();
         $n && $h[] = ['/saya/penilaian', "{$n} penilaian kinerja belum diisi"];
         foreach ($k->surat()->where('status', 'terbit')->get() as $s) {
             $h[] = ["/saya/surat/{$s->id}", "{$s->judul} menunggu tanda tangan Anda"];
         }
-        foreach (\App\Models\DaftarTugasButir::whereHas('daftarTugas', fn ($q) => $q->where('karyawan_id', $k->id)->where('status', 'berjalan'))->where('penanggung_jawab', 'karyawan')->where('selesai', false)->limit(5)->get() as $b) {
+        foreach (DaftarTugasButir::whereHas('daftarTugas', fn ($q) => $q->where('karyawan_id', $k->id)->where('status', 'berjalan'))->where('penanggung_jawab', 'karyawan')->where('selesai', false)->limit(5)->get() as $b) {
             $h[] = ['/saya/orientasi', $b->judul];
         }
-        foreach (\App\Models\Artikel::where('terbit', true)->where('wajib_setuju', true)->get() as $a) {
-            if (! \App\Models\SetujuArtikel::where(['artikel_id' => $a->id, 'karyawan_id' => $k->id, 'versi' => $a->versi])->exists()) {
+        foreach (Artikel::where('terbit', true)->where('wajib_setuju', true)->get() as $a) {
+            if (! SetujuArtikel::where(['artikel_id' => $a->id, 'karyawan_id' => $k->id, 'versi' => $a->versi])->exists()) {
                 $h[] = ["/saya/kebijakan/{$a->id}", "Baca dan setujui: {$a->judul}"];
             }
         }
-        foreach (\App\Models\Survei::where('status', 'dibuka')->where('mulai', '<=', today()->toDateString())->where('selesai', '>=', today()->toDateString())->get() as $s) {
-            if (! \App\Models\IkutSurvei::where(['survei_id' => $s->id, 'karyawan_id' => $k->id])->exists()) {
+        foreach (Survei::where('status', 'dibuka')->where('mulai', '<=', today()->toDateString())->where('selesai', '>=', today()->toDateString())->get() as $s) {
+            if (! IkutSurvei::where(['survei_id' => $s->id, 'karyawan_id' => $k->id])->exists()) {
                 $h[] = ["/saya/survei/{$s->id}", "Isi survei: {$s->judul}"];
             }
         }
-        foreach (\App\Models\Kursus::where('status', 'terbit')->where('wajib', true)->get() as $c) {
-            if (! \App\Models\KemajuanKursus::where(['kursus_id' => $c->id, 'karyawan_id' => $k->id])->whereNotNull('lulus_pada')->exists()) {
+        foreach (Kursus::where('status', 'terbit')->where('wajib', true)->get() as $c) {
+            if (! KemajuanKursus::where(['kursus_id' => $c->id, 'karyawan_id' => $k->id])->whereNotNull('lulus_pada')->exists()) {
                 $h[] = ["/saya/kursus/{$c->id}", "Selesaikan kursus: {$c->judul}"];
             }
         }
@@ -247,10 +259,7 @@ class SayaController extends Controller
                 throw ValidationException::withMessages(['shift' => 'Anda sudah punya jadwal kerja pada tanggal itu.']);
             }
             ShiftTerbukaAmbil::firstOrCreate(['shift_terbuka_id' => $id, 'karyawan_id' => $k->id]);
-            \App\Models\Jadwal::updateOrCreate(['karyawan_id' => $k->id, 'tanggal' => $s->tanggal->toDateString()], ['shift_id' => $s->shift_id, 'libur' => false, 'catatan' => 'Shift terbuka']);
-            if ($s->insentif > 0) {
-                \App\Models\PenghasilanLain::create(['karyawan_id' => $k->id, 'jenis' => 'insentif', 'nama' => 'Insentif shift '.tgl($s->tanggal), 'nominal' => $s->insentif, 'tanggal' => $s->tanggal->toDateString(), 'status' => 'siap', 'kena_pajak' => true]);
-            }
+            Jadwal::updateOrCreate(['karyawan_id' => $k->id, 'tanggal' => $s->tanggal->toDateString()], ['shift_id' => $s->shift_id, 'libur' => false, 'catatan' => 'Shift terbuka']);
             if ($sudah + 1 >= $s->kebutuhan) {
                 $s->update(['status' => 'penuh']);
             }
@@ -264,7 +273,7 @@ class SayaController extends Controller
         $t = TukarShift::where('dengan_id', $this->k()->id)->where('status', 'diajukan')->findOrFail($id);
         if ($r->input('jawab') === 'tidak') {
             AlurPengajuan::batalkan('tukar_shift', $t);
-            \App\Layanan\Pemberitahuan::kirim($t->karyawan, 'Tukar shift ditolak rekan', $this->k()->nama.' tidak bisa bertukar pada '.tgl($t->tanggal), "/saya/pengajuan/tukar_shift/{$t->id}");
+            Pemberitahuan::kirim($t->karyawan, 'Tukar shift ditolak rekan', $this->k()->nama.' tidak bisa bertukar pada '.tgl($t->tanggal), "/saya/pengajuan/tukar_shift/{$t->id}");
 
             return back()->with('ok', 'Jawaban dikirim.');
         }
@@ -363,7 +372,7 @@ class SayaController extends Controller
             AlurPengajuan::mulai($jenis, $x);
         });
         if ($jenis === 'tukar_shift') {
-            \App\Layanan\Pemberitahuan::kirim($x->dengan, $k->nama.' mengajak tukar shift', AlurPengajuan::ringkas($jenis, $x), '/saya', true);
+            Pemberitahuan::kirim($x->dengan, $k->nama.' mengajak tukar shift', AlurPengajuan::ringkas($jenis, $x), '/saya', true);
         }
 
         return $x;
@@ -395,7 +404,7 @@ class SayaController extends Controller
     /** Laporan perjalanan dinas setelah pulang. */
     public function laporDinas(Request $r, int $id)
     {
-        $x = \App\Models\PerjalananDinas::where('karyawan_id', $this->k()->id)->where('status', 'disetujui')->findOrFail($id);
+        $x = PerjalananDinas::where('karyawan_id', $this->k()->id)->where('status', 'disetujui')->findOrFail($id);
         $x->update($r->validate(['realisasi' => 'required|integer|min:0', 'laporan' => 'required|string|max:10000'], [], ['realisasi' => 'biaya sebenarnya']) + ['status' => 'selesai']);
 
         return back()->with('ok', 'Laporan perjalanan disimpan.');
@@ -471,7 +480,7 @@ class SayaController extends Controller
     {
         $k = $this->k()->load('perusahaan', 'departemen', 'jabatan', 'atasan', 'lokasi', 'keluarga', 'pendidikan', 'kontrak', 'sertifikat');
 
-        return view('saya.profil', ['k' => $k, 'm' => Modul::ambil('karyawan'), 'tunggu' => PerubahanData::where('karyawan_id', $k->id)->where('status', 'diajukan')->first(), 'dokumen' => $k->dokumenKaryawan()->where('rahasia', false)->get(), 'aset' => \App\Models\Aset::where('pemegang_id', $k->id)->get(), 'wajah' => Pengaturan::ambil('absen_wajah') !== 'mati']);
+        return view('saya.profil', ['k' => $k, 'm' => Modul::ambil('karyawan'), 'tunggu' => PerubahanData::where('karyawan_id', $k->id)->where('status', 'diajukan')->first(), 'dokumen' => $k->dokumenKaryawan()->where('rahasia', false)->get(), 'aset' => Aset::where('pemegang_id', $k->id)->get(), 'wajah' => Pengaturan::ambil('absen_wajah') !== 'mati']);
     }
 
     public function ubahProfil()
@@ -534,6 +543,6 @@ class SayaController extends Controller
 
         // Rekan hanya melihat siapa yang tidak masuk, bukan alasan atau jenis cutinya.
         return view('saya.kalender', ['bulan' => $bulan, 'cuti' => Cuti::with('karyawan')->whereIn('karyawan_id', $tim)->where('status', 'disetujui')->where('mulai', '<=', $akhir->toDateString())->where('selesai', '>=', $bulan->toDateString())->orderBy('mulai')->get(),
-            'libur' => \App\Models\HariLibur::whereBetween('tanggal', [$bulan->toDateString(), $akhir->toDateString()])->where(fn ($q) => $q->whereNull('perusahaan_id')->orWhere('perusahaan_id', $k->perusahaan_id))->orderBy('tanggal')->get()]);
+            'libur' => HariLibur::whereBetween('tanggal', [$bulan->toDateString(), $akhir->toDateString()])->where(fn ($q) => $q->whereNull('perusahaan_id')->orWhere('perusahaan_id', $k->perusahaan_id))->orderBy('tanggal')->get()]);
     }
 }

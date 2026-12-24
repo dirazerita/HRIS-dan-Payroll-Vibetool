@@ -1,0 +1,74 @@
+name: Uji
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: uji-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  php:
+    name: PHP ${{ matrix.php }}, ${{ matrix.db }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { php: '8.3', db: sqlite }
+          - { php: '8.4', db: mysql }
+          - { php: '8.3', db: mariadb }
+    services:
+      mysql:
+        image: ${{ matrix.db == 'mysql' && 'mysql:8.4' || (matrix.db == 'mariadb' && 'mariadb:11' || '') }}
+        env:
+          MYSQL_DATABASE: uji
+          MYSQL_ROOT_PASSWORD: uji
+          MARIADB_DATABASE: uji
+          MARIADB_ROOT_PASSWORD: uji
+        ports: ['3306:3306']
+        options: --health-cmd="mysqladmin ping -h127.0.0.1 -uroot -puji || mariadb-admin ping -h127.0.0.1 -uroot -puji" --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: gd, intl, zip, pdo_sqlite, pdo_mysql
+          coverage: none
+      - run: composer install --no-interaction --no-progress --prefer-dist
+      - run: composer audit
+      - run: vendor/bin/pint --test
+      - run: php -d memory_limit=2G artisan test
+        env:
+          DB_CONNECTION: ${{ matrix.db }}
+          DB_DATABASE: ${{ matrix.db == 'sqlite' && ':memory:' || 'uji' }}
+          DB_HOST: 127.0.0.1
+          DB_USERNAME: root
+          DB_PASSWORD: ${{ matrix.db != 'sqlite' && 'uji' || '' }}
+  peramban:
+    name: Peramban
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: '8.3', extensions: 'gd, intl, zip, pdo_sqlite', coverage: none }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: composer install --no-dev --no-interaction --no-progress --prefer-dist
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Siapkan data contoh
+        run: |
+          cp .env.example .env
+          sed -i 's/^APP_DEMO=.*/APP_DEMO=true/' .env
+          touch database/database.sqlite
+          php artisan key:generate
+          php artisan migrate --seed --force
+      - run: npx playwright test
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: gambar-uji, path: hasil-uji, retention-days: 7 }

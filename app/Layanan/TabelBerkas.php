@@ -9,6 +9,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\IOFactory;
+use PhpOffice\PhpSpreadsheet\Reader\Csv;
 use PhpOffice\PhpSpreadsheet\Shared\Date;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
@@ -65,7 +66,7 @@ class TabelBerkas
     {
         try {
             $baca = in_array(strtolower($ekstensi), ['csv', 'txt'], true) ? IOFactory::createReader('Csv') : IOFactory::createReaderForFile($jalur);
-            if ($baca instanceof \PhpOffice\PhpSpreadsheet\Reader\Csv) {
+            if ($baca instanceof Csv) {
                 $contoh = (string) file_get_contents($jalur, false, null, 0, 4000);
                 $baca->setDelimiter(substr_count($contoh, "\t") > 3 ? "\t" : (substr_count($contoh, ';') > substr_count($contoh, ',') ? ';' : ','));
             }

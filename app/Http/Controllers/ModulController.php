@@ -8,6 +8,7 @@ use App\Layanan\AlurPengajuan;
 use App\Layanan\TabelBerkas;
 use App\Models\Dasar;
 use App\Models\Karyawan;
+use App\Models\Persetujuan;
 use App\Modul\AksiModul;
 use App\Modul\Modul;
 use App\Modul\Pengait;
@@ -61,7 +62,7 @@ class ModulController extends Controller
         $x = $this->cari($m, $id);
 
         return view('modul.lihat', ['m' => $m, 'x' => $x, 'kelola' => $this->u()->bisa($m->izin, 'kelola'),
-            'langkah' => isset(AlurPengajuan::JENIS[$kunci]) ? \App\Models\Persetujuan::with('penyetuju', 'peran', 'diputusOleh')->where('jenis', $kunci)->where('objek_id', $id)->orderBy('langkah')->get() : collect()]);
+            'langkah' => isset(AlurPengajuan::JENIS[$kunci]) ? Persetujuan::with('penyetuju', 'peran', 'diputusOleh')->where('jenis', $kunci)->where('objek_id', $id)->orderBy('langkah')->get() : collect()]);
     }
 
     public function ubah(Request $r, string $kunci, int $id)
@@ -89,7 +90,7 @@ class ModulController extends Controller
                 $isi[$k->nama] = $r->file($k->nama)->store('unggahan/'.$m->tabel(), 'local');
             }
         }
-        DB::transaction(function () use ($m, $x, $isi, $kunci, $id) {
+        DB::transaction(function () use ($x, $isi, $kunci, $id) {
             $x->fill($isi);
             Pengait::sebelumSimpan($kunci, $x);
             $x->save();
@@ -225,6 +226,11 @@ class ModulController extends Controller
                 $isi = [];
                 foreach ($peta as $i => $k) {
                     $isi[$k->nama] = TabelBerkas::nilaiImpor($k, $b[$i] ?? null);
+                }
+                foreach ($kolom as $k) { // kolom wajib yang tidak diisi memakai nilai bawaannya
+                    if ($k->wajib() && isset($k->opsi['bawaan']) && ($isi[$k->nama] ?? null) === null) {
+                        $isi[$k->nama] = $k->opsi['bawaan'] === 'hari_ini' ? today()->toDateString() : $k->opsi['bawaan'];
+                    }
                 }
                 $x = $m->baru();
                 $aturan = array_intersect_key($m->aturan($x), $isi + array_filter($kolom, fn ($k) => $k->wajib()));

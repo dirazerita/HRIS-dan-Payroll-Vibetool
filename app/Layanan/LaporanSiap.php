@@ -8,7 +8,9 @@ use App\Models\HasilKinerja;
 use App\Models\JenisCuti;
 use App\Models\Karyawan;
 use App\Models\Klaim;
+use App\Models\Kontrak;
 use App\Models\Lembur;
+use App\Models\PeriodeGaji;
 use App\Models\PesertaPelatihan;
 use App\Models\Pinjaman;
 use App\Models\RiwayatKarier;
@@ -16,7 +18,6 @@ use App\Models\SlipGaji;
 use App\Models\User;
 use App\Penggajian\HakKaryawan;
 use App\Penggajian\MesinGaji;
-use App\Models\PeriodeGaji;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
@@ -88,7 +89,7 @@ class LaporanSiap
 
     private static function l_kontrak(User $u): array
     {
-        return [['NIK', 'Nama', 'Nomor kontrak', 'Mulai', 'Berakhir', 'Sisa hari', 'Perpanjangan ke'], ...Lingkup::terapkan(\App\Models\Kontrak::with('karyawan'), $u)->where('status', 'aktif')->whereBetween('selesai', [today()->toDateString(), today()->addDays(90)->toDateString()])->orderBy('selesai')->get()->map(fn ($k) => [$k->karyawan->nik_karyawan, $k->karyawan->nama, $k->nomor, $k->mulai->toDateString(), $k->selesai->toDateString(), (int) today()->diffInDays($k->selesai), $k->perpanjangan_ke])];
+        return [['NIK', 'Nama', 'Nomor kontrak', 'Mulai', 'Berakhir', 'Sisa hari', 'Perpanjangan ke'], ...Lingkup::terapkan(Kontrak::with('karyawan'), $u)->where('status', 'aktif')->whereBetween('selesai', [today()->toDateString(), today()->addDays(90)->toDateString()])->orderBy('selesai')->get()->map(fn ($k) => [$k->karyawan->nik_karyawan, $k->karyawan->nama, $k->nomor, $k->mulai->toDateString(), $k->selesai->toDateString(), (int) today()->diffInDays($k->selesai), $k->perpanjangan_ke])];
     }
 
     private static function l_wlkp(User $u): array
@@ -232,7 +233,7 @@ class LaporanSiap
     {
         $h = [];
         $naik = RiwayatKarier::whereIn('jenis', ['kenaikan_gaji', 'promosi'])->selectRaw('karyawan_id, max(berlaku) as t')->groupBy('karyawan_id')->pluck('t', 'karyawan_id');
-        $telat = Absensi::where('tanggal', '>=', today()->subDays(60)->toDateString())->where('telat_menit', '>', 0)->selectRaw("karyawan_id, sum(case when tanggal >= ? then 1 else 0 end) as baru, sum(case when tanggal < ? then 1 else 0 end) as lama", [today()->subDays(30)->toDateString(), today()->subDays(30)->toDateString()])->groupBy('karyawan_id')->get()->keyBy('karyawan_id');
+        $telat = Absensi::where('tanggal', '>=', today()->subDays(60)->toDateString())->where('telat_menit', '>', 0)->selectRaw('karyawan_id, sum(case when tanggal >= ? then 1 else 0 end) as baru, sum(case when tanggal < ? then 1 else 0 end) as lama', [today()->subDays(30)->toDateString(), today()->subDays(30)->toDateString()])->groupBy('karyawan_id')->get()->keyBy('karyawan_id');
         $nilai = HasilKinerja::latest('id')->get()->unique('karyawan_id')->keyBy('karyawan_id');
         foreach (self::aktif($u) as $k) {
             $a = [];

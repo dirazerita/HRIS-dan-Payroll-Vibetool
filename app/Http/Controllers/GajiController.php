@@ -6,7 +6,9 @@ use App\Dukungan\Audit;
 use App\Dukungan\Lingkup;
 use App\Layanan\EksporGaji;
 use App\Layanan\TabelBerkas;
+use App\Layanan\TugasHarian;
 use App\Models\BuktiPotong;
+use App\Models\HasilKinerja;
 use App\Models\Karyawan;
 use App\Models\KelompokGaji;
 use App\Models\PeriodeGaji;
@@ -362,7 +364,7 @@ class GajiController extends Controller
         $m = $r->input('m', []);
         $s = SiklusMerit::create(['nama' => $d['nama'], 'tahun' => Carbon::parse($d['berlaku'])->year, 'anggaran' => $d['anggaran'], 'berlaku' => $d['berlaku'], 'matriks' => ['Istimewa' => (float) ($m[0] ?? 10), 'Sangat baik' => (float) ($m[1] ?? 7), 'Baik' => (float) ($m[2] ?? 5), 'Cukup' => (float) ($m[3] ?? 2), 'Kurang' => (float) ($m[4] ?? 0)]]);
         foreach (Lingkup::karyawan(Karyawan::where('karyawan.status', 'aktif')->where('gaji_pokok', '>', 0), $this->u())->get() as $k) {
-            $h = \App\Models\HasilKinerja::where('karyawan_id', $k->id)->latest('id')->first();
+            $h = HasilKinerja::where('karyawan_id', $k->id)->latest('id')->first();
             $persen = $s->matriks[$h?->predikat ?? 'Baik'] ?? 0;
             UsulanMerit::create(['siklus_merit_id' => $s->id, 'karyawan_id' => $k->id, 'nilai_kinerja' => $h ? ($h->nilai_kalibrasi ?: $h->nilai_akhir) : null, 'gaji_lama' => $k->gaji_pokok, 'persen' => $persen, 'gaji_baru' => (int) (round($k->gaji_pokok * (1 + $persen / 100) / 1000) * 1000)]);
         }
@@ -395,7 +397,7 @@ class GajiController extends Controller
                 }
                 $s->update(['status' => 'diterapkan']);
             });
-            \App\Layanan\TugasHarian::terapkanKarier();
+            TugasHarian::terapkanKarier();
 
             return back()->with('ok', 'Kenaikan dijadwalkan berlaku '.tgl($s->berlaku).'.');
         }

@@ -7,6 +7,7 @@ use App\Dukungan\Qr;
 use App\Dukungan\Totp;
 use App\Models\Pengaturan;
 use App\Models\PesanKeluar;
+use App\Models\TokenApi;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -68,7 +69,7 @@ class MasukController extends Controller
     public function periksaKode(Request $r)
     {
         $s = $r->session()->get('masuk_2fa');
-        if (! $s || $s['sampai'] < time()) {
+        if (! $s || $s['sampai'] < now()->timestamp) {
             return redirect('/masuk')->with('gagal', 'Waktu habis. Masuk lagi dari awal.');
         }
         $kode = (string) $r->validate(['kode' => 'required|string|max:20'])['kode'];
@@ -155,7 +156,7 @@ class MasukController extends Controller
         $r->validate(['sandi_lama' => 'required|current_password', 'password' => ['required', 'confirmed', 'different:sandi_lama', AturanSandi::min(8)->letters()->numbers()]], ['sandi_lama.current_password' => 'Kata sandi lama salah.'], ['password' => 'kata sandi baru', 'sandi_lama' => 'kata sandi lama']);
         $this->u()->update(['password' => $r->password, 'wajib_ganti_sandi' => false]);
         Auth::logoutOtherDevices($r->password);
-        \App\Models\TokenApi::where('user_id', $this->u()->id)->where('jenis', 'hp')->get()->each->delete();
+        TokenApi::where('user_id', $this->u()->id)->where('jenis', 'hp')->get()->each->delete();
 
         return redirect('/akun')->with('ok', 'Kata sandi sudah diganti. Perangkat lain dikeluarkan.');
     }

@@ -2,6 +2,7 @@
 
 namespace App\Layanan;
 
+use App\Dukungan\Lingkup;
 use App\Models\Absensi;
 use App\Models\DaftarTugas;
 use App\Models\DaftarTugasButir;
@@ -77,7 +78,7 @@ class TugasHarian
     {
         $batas = today()->addDays($hari)->toDateString();
         $kini = today()->toDateString();
-        $batasi = fn ($q) => $u ? \App\Dukungan\Lingkup::terapkan($q, $u) : $q;
+        $batasi = fn ($q) => $u ? Lingkup::terapkan($q, $u) : $q;
         $aktif = fn ($q) => $q->where('status', 'aktif');
 
         return [

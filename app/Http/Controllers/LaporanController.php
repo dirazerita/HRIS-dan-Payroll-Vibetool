@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Dukungan\Audit;
 use App\Dukungan\Lingkup;
 use App\Layanan\LaporanSiap;
+use App\Layanan\Pemberitahuan;
 use App\Layanan\TabelBerkas;
 use App\Models\Absensi;
 use App\Models\Karyawan;
@@ -169,11 +170,11 @@ class LaporanController extends Controller
             if (! $jatuh || $l->terakhir_kirim?->isToday() || ! $l->user?->aktif) {
                 continue;
             }
-            \App\Layanan\Pemberitahuan::kirim($l->user, "Laporan {$l->nama} siap", null, "/laporan/kustom/{$l->id}", true);
+            Pemberitahuan::kirim($l->user, "Laporan {$l->nama} siap", null, "/laporan/kustom/{$l->id}", true);
             foreach (User::whereIn('email', array_map('trim', explode(',', (string) $l->penerima)))->where('id', '!=', $l->user_id)->get() as $u) {
                 rescue(function () use ($l, $u) {
                     [$b, $g] = self::jalankan($l, $u); // memakai batas data penerima sendiri
-                    \App\Layanan\Pemberitahuan::kirim($u, "Laporan {$l->nama}", (count($b) - 1).' baris data.'.($g ? ' '.collect(array_slice($g, 1, 8))->map(fn ($x) => "{$x[0]}: {$x[1]}")->implode(', ') : ''), null, true);
+                    Pemberitahuan::kirim($u, "Laporan {$l->nama}", (count($b) - 1).' baris data.'.($g ? ' '.collect(array_slice($g, 1, 8))->map(fn ($x) => "{$x[0]}: {$x[1]}")->implode(', ') : ''), null, true);
                 }, null, false);
             }
             $l->forceFill(['terakhir_kirim' => now()])->saveQuietly();

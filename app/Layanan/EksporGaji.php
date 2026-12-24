@@ -8,6 +8,7 @@ use App\Models\PeriodeGaji;
 use App\Models\Perusahaan;
 use App\Models\SaldoPajakAwal;
 use App\Models\SlipGaji;
+use App\Penggajian\MesinGaji;
 use App\Penggajian\Pph21;
 use App\Penggajian\Regulasi;
 use DOMDocument;
@@ -36,7 +37,7 @@ class EksporGaji
             $r = $s->slipRincian->pluck('nominal', 'kode');
             $n = fn ($k) => (int) ($r[$k] ?? 0);
             $k = $s->karyawan;
-            $upah = (new \App\Penggajian\MesinGaji($p))->dasar($k)['bpjs'];
+            $upah = (new MesinGaji($p))->dasar($k)['bpjs'];
             $t = [$n('P_JKK'), $n('P_JKM'), $n('P_JHT_PERUSAHAAN'), $n('BPJS_JHT'), $n('P_JP_PERUSAHAAN'), $n('BPJS_JP')];
             if (array_sum($t)) {
                 $tk[] = [$i + 1, (string) $k->bpjs_tk, (string) $k->nik_ktp, $k->nama, tgl($k->tanggal_lahir, 'DD-MM-YYYY'), $upah, ...$t, array_sum($t)];
@@ -119,7 +120,7 @@ class EksporGaji
         $tunjPph = $jml(fn ($x) => $x->kode === 'TUNJ_PPH');
         $premi = $jml(fn ($x) => $x->jenis === 'perusahaan' && $x->kena_pajak);
         $natura = $jml(fn ($x) => $x->jenis === 'info' && $x->kena_pajak);
-        $bonus = $jml(fn ($x) => $kena($x) && in_array($x->kode, ['THR', 'BONUS', 'TANTIEM', 'KOMISI', 'INSENTIF'], true));
+        $bonus = $jml(fn ($x) => $kena($x) && in_array($x->kode, ['THR', 'BONUS', 'TANTIEM', 'KOMISI', 'INSENTIF', 'INSENTIF_SHIFT'], true));
         $bruto = (int) $slip->sum('bruto_pajak') + (int) $awal?->bruto;
         $lain = $bruto - $gaji - $tunjPph - $premi - $natura - $bonus;
         $h = $akhir->hitungan['pajak'];
@@ -152,8 +153,12 @@ class EksporGaji
     {
         $akun = fn (string $k) => (string) Pengaturan::ambil($k);
         $debit = $kredit = [];
-        $d = function (string $a, string $n, int $v) use (&$debit) { $debit["$a|$n"] = ($debit["$a|$n"] ?? 0) + $v; };
-        $k = function (string $a, string $n, int $v) use (&$kredit) { $kredit["$a|$n"] = ($kredit["$a|$n"] ?? 0) + $v; };
+        $d = function (string $a, string $n, int $v) use (&$debit) {
+            $debit["$a|$n"] = ($debit["$a|$n"] ?? 0) + $v;
+        };
+        $k = function (string $a, string $n, int $v) use (&$kredit) {
+            $kredit["$a|$n"] = ($kredit["$a|$n"] ?? 0) + $v;
+        };
         foreach ($p->slipGaji()->with('slipRincian', 'karyawan.pusatBiaya')->get() as $s) {
             $pusat = $s->karyawan->pusatBiaya?->kode;
             foreach ($s->slipRincian as $r) {

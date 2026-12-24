@@ -2,23 +2,27 @@
 
 namespace App\Http\Controllers;
 
-use App\Dukungan\Audit;
 use App\Dukungan\Lingkup;
+use App\Dukungan\Qr;
 use App\Layanan\Kehadiran;
-use App\Layanan\Otomasi;
+use App\Layanan\Pemberitahuan;
 use App\Layanan\PengelolaCuti;
 use App\Layanan\TugasHarian;
 use App\Models\DaftarTugas;
 use App\Models\DaftarTugasButir;
 use App\Models\JenisCuti;
 use App\Models\Karyawan;
+use App\Models\Pengaturan;
 use App\Models\PenyelesaianAkhir;
 use App\Models\Peran;
+use App\Models\PeriodeGaji;
 use App\Models\Surat;
 use App\Models\TemplatSurat;
+use App\Models\TokenApi;
 use App\Models\User;
 use App\Modul\Modul;
 use App\Penggajian\HakKaryawan;
+use App\Penggajian\MesinGaji;
 use App\Penggajian\Regulasi;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
@@ -89,7 +93,7 @@ class KaryawanController extends Controller
         abort_if($u->pengelola() && ! $this->u()->bisa('pengaturan', 'kelola'), 403, 'Kata sandi pengelola hanya bisa diatur ulang oleh pengelola sistem.');
         $sandi = Str::password(12, true, true, false);
         $u->update(['password' => $sandi, 'wajib_ganti_sandi' => true, 'remember_token' => Str::random(60)]);
-        \App\Models\TokenApi::where('user_id', $u->id)->get()->each->delete();
+        TokenApi::where('user_id', $u->id)->get()->each->delete();
 
         return back()->with('ok', 'Kata sandi diatur ulang.')->with('sandi_sementara', $sandi);
     }
@@ -110,7 +114,7 @@ class KaryawanController extends Controller
             $k->update(['kode_kartu' => 'K'.strtoupper(Str::random(11))]);
         }
 
-        return view('karyawan.kartu', ['k' => $k, 'qr' => \App\Dukungan\Qr::svg($k->kode_kartu, 150)]);
+        return view('karyawan.kartu', ['k' => $k, 'qr' => Qr::svg($k->kode_kartu, 150)]);
     }
 
     // ---- Orientasi dan serah terima ----
@@ -204,7 +208,7 @@ class KaryawanController extends Controller
         $s = $this->ambilSurat($id);
         abort_unless($s->status === 'draf', 422, 'Surat ini sudah terbit.');
         $s->update(['status' => 'terbit', 'ttd_perusahaan_oleh' => $this->u()->id, 'ttd_perusahaan_pada' => now(), 'sidik_isi' => hash('sha256', $s->nomor.$s->isi)]);
-        \App\Layanan\Pemberitahuan::kirim($s->karyawan, "{$s->judul} menunggu tanda tangan Anda", null, "/saya/surat/{$s->id}", true);
+        Pemberitahuan::kirim($s->karyawan, "{$s->judul} menunggu tanda tangan Anda", null, "/saya/surat/{$s->id}", true);
 
         return back()->with('ok', 'Surat diterbitkan dan dikirim ke karyawan.');
     }
@@ -226,7 +230,7 @@ class KaryawanController extends Controller
     {
         $s = $this->ambilSurat($id);
 
-        return Pdf::loadView('pdf.surat', ['s' => $s, 'qr' => 'data:image/svg+xml;base64,'.base64_encode(\App\Dukungan\Qr::svg(url("/verifikasi/{$s->kode_verifikasi}"), 90))])->setPaper('a4')->stream(Str::slug($s->judul.'-'.$s->karyawan->nama).'.pdf');
+        return Pdf::loadView('pdf.surat', ['s' => $s, 'qr' => 'data:image/svg+xml;base64,'.base64_encode(Qr::svg(url("/verifikasi/{$s->kode_verifikasi}"), 90))])->setPaper('a4')->stream(Str::slug($s->judul.'-'.$s->karyawan->nama).'.pdf');
     }
 
     /** Halaman publik: hanya membuktikan surat itu asli, tanpa menampilkan isinya. */
@@ -257,7 +261,7 @@ class KaryawanController extends Controller
     private function hitungPhk(Karyawan $k, Carbon $tgl, array $d): array
     {
         $aturan = Regulasi::pada($tgl);
-        $mesin = new \App\Penggajian\MesinGaji(new \App\Models\PeriodeGaji(['perusahaan_id' => $k->perusahaan_id, 'mulai' => $tgl->copy()->startOfMonth(), 'selesai' => $tgl, 'tanggal_bayar' => $tgl, 'tahun' => $tgl->year, 'bulan' => $tgl->month, 'jenis' => 'gaji']));
+        $mesin = new MesinGaji(new PeriodeGaji(['perusahaan_id' => $k->perusahaan_id, 'mulai' => $tgl->copy()->startOfMonth(), 'selesai' => $tgl, 'tanggal_bayar' => $tgl, 'tahun' => $tgl->year, 'bulan' => $tgl->month, 'jenis' => 'gaji']));
         $dasar = $mesin->dasar($k->load('perusahaan', 'polaKerja', 'komponenKaryawan'));
         $sisa = JenisCuti::where('potong_saldo', true)->where('bisa_diuangkan', true)->get()->sum(fn ($j) => max(0, PengelolaCuti::saldo($k, $j, $tgl->year)['sisa']));
         $tahun = $k->tanggal_masuk->diffInYears($tgl);
@@ -275,7 +279,7 @@ class KaryawanController extends Controller
         $k = $this->dalamLingkup((int) $d['karyawan_id']);
         $tgl = Carbon::parse($d['tanggal']);
         $h = $this->hitungPhk($k, $tgl, $d);
-        PenyelesaianAkhir::create(['karyawan_id' => $k->id, 'tanggal' => $tgl, 'alasan' => $h['alasan'], 'rincian' => $h, 'total' => $h['total'], 'pph' => $h['pph'], 'bersih' => $h['bersih']]);
+        PenyelesaianAkhir::create(['karyawan_id' => $k->id, 'tanggal' => $tgl, 'alasan' => $h['alasan'], 'rincian' => $h, 'total' => $h['total'], 'pph' => $h['pph'], 'bersih' => $h['bersih'], 'dibuat_oleh' => $this->u()->id]);
         $k->update(['tanggal_keluar' => $tgl, 'alasan_keluar' => mb_substr($h['alasan'], 0, 190)]);
         TugasHarian::buatDaftarTugas($k, 'keluar', $tgl);
 
@@ -287,6 +291,10 @@ class KaryawanController extends Controller
         $this->harus('gaji_setujui', 'kelola');
         $p = PenyelesaianAkhir::findOrFail($id);
         $this->dalamLingkup($p->karyawan_id);
+        abort_unless($p->status === 'draf', 404);
+        if ($p->dibuat_oleh === $this->u()->id && Pengaturan::nyala('gaji_dua_orang')) {
+            throw ValidationException::withMessages(['status' => 'Penyelesaian akhir harus disetujui orang lain, bukan yang menghitungnya.']);
+        }
         $p->update(['status' => 'disetujui', 'disetujui_oleh' => $this->u()->id]);
 
         return back()->with('ok', 'Penyelesaian akhir disetujui. Pembayarannya dilakukan di luar periode gaji, dengan PPh 21 final.');

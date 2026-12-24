@@ -116,7 +116,7 @@ class ContohSeeder extends Seeder
                 Models\Kontrak::create(['karyawan_id' => $this->k[$x]->id, 'nomor' => sprintf('%03d/PKWT/%d', $i + 1, $mulai->year), 'jenis' => 'PKWT', 'mulai' => $mulai, 'selesai' => $x === 'kevin' ? '2027-01-20' : ($mulai->year < 2025 ? '2027-03-31' : $mulai->copy()->addYears(2)->subDay()), 'status' => 'aktif']);
             }
             for ($t = 1; $t <= (int) substr($pt, -1); $t++) {
-                Models\Keluarga::create(['karyawan_id' => $this->k[$x]->id, 'nama' => "Anak {$t} ".explode(' ', $n)[0], 'hubungan' => 'anak', 'tanggal_lahir' => (2012 + $t * 3).'-06-01', 'tanggungan' => true, 'ikut_bpjs' => true]);
+                Models\Keluarga::create(['karyawan_id' => $this->k[$x]->id, 'nama' => "Anak {$t} ".explode(' ', $n)[0], 'hubungan' => 'Anak', 'tanggal_lahir' => (2012 + $t * 3).'-06-01', 'tanggungan' => true, 'ikut_bpjs' => true]);
             }
         }
         foreach (['Direksi' => 'ratna', 'Sumber daya manusia' => 'dewi', 'Keuangan' => 'yohana', 'Teknologi' => 'andika', 'Penjualan' => 'surya', 'Produksi' => 'hendra', 'Gudang' => 'dimas'] as $d => $o) {

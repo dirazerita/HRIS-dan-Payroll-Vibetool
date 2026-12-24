@@ -27,9 +27,10 @@ Alpine.data('absen', (atur) => ({
         const detak = () => { this.jam = new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: this.zona }).format(new Date()); };
         detak(); setInterval(detak, 1000);
         addEventListener('online', () => { this.luring = false; this.kirimAntrean(); });
-        addEventListener('offline', () => { this.luring = true; });
+        addEventListener('offline', () => { this.luring = true; if (this.foto && !this.kamera) this.nyalakanKamera(); });
         this.antre = (await dbSemua().catch(() => [])).length;
-        if (this.antre && navigator.onLine) this.kirimAntrean();
+        if (this.antre && navigator.onLine) await this.kirimAntrean();
+        if (this.lengkap && navigator.onLine) return;
         this.cariLokasi();
         if (this.foto) this.nyalakanKamera();
     },
@@ -76,7 +77,7 @@ Alpine.data('absen', (atur) => ({
             try { await kirimAbsen(d); await dbTulis('delete', d.kunci_unik); this.antre--; }
             catch (e) { if (e.ditolak) { await dbTulis('delete', d.kunci_unik); this.antre--; this.galat = 'Absen luring ditolak: ' + e.message; } else break; }
         }
-        if (!this.antre && !this.galat) this.pesan = 'Semua absen luring sudah terkirim.';
+        if (!this.antre && !this.galat) { this.pesan = 'Semua absen luring sudah terkirim.'; setTimeout(() => location.reload(), 1500); }
     },
 }));
 

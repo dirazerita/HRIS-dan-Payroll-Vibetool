@@ -12,6 +12,7 @@ use App\Models\Karyawan;
 use App\Models\LaporanPelanggaran;
 use App\Models\Pengumuman;
 use App\Models\PesanLaporan;
+use App\Models\Proyek;
 use App\Models\SuasanaHati;
 use App\Models\Survei;
 use App\Models\Tiket;
@@ -140,7 +141,7 @@ class LayananController extends Controller
             Lingkup::terapkan($q, $this->u());
         }
 
-        return view('layanan.papan', ['tugas' => $q->orderBy('urutan')->orderByRaw('tenggat is null')->orderBy('tenggat')->limit(400)->get()->groupBy('status'), 'proyek' => \App\Models\Proyek::orderBy('nama')->pluck('nama', 'id'), 'kelola' => $this->u()->bisa('operasional', 'kelola')]);
+        return view('layanan.papan', ['tugas' => $q->orderBy('urutan')->orderByRaw('tenggat is null')->orderBy('tenggat')->limit(400)->get()->groupBy('status'), 'proyek' => Proyek::orderBy('nama')->pluck('nama', 'id'), 'kelola' => $this->u()->bisa('operasional', 'kelola')]);
     }
 
     public function pindahTugas(Request $r, int $id)

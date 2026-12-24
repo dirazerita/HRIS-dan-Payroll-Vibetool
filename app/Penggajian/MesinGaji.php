@@ -22,6 +22,7 @@ use App\Models\SaldoPajakAwal;
 use App\Models\ShiftTerbukaAmbil;
 use App\Models\SlipGaji;
 use App\Models\User;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -623,7 +624,7 @@ class MesinGaji
     }
 
     /** Selisih gaji pokok yang berlaku mundur, dicatat sebagai rapel. */
-    public static function buatRapel(Karyawan $k, int $gajiLama, int $gajiBaru, \Carbon\CarbonInterface $berlaku): ?PenghasilanLain
+    public static function buatRapel(Karyawan $k, int $gajiLama, int $gajiBaru, CarbonInterface $berlaku): ?PenghasilanLain
     {
         $periode = PeriodeGaji::where('perusahaan_id', $k->perusahaan_id)->where('jenis', 'gaji')->where('simulasi', false)->whereIn('status', self::PASTI)->where('mulai', '>=', $berlaku->copy()->startOfMonth()->toDateString())
             ->whereHas('slipGaji', fn ($q) => $q->where('karyawan_id', $k->id))->count();

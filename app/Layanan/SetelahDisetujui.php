@@ -5,6 +5,7 @@ namespace App\Layanan;
 use App\Models\Absensi;
 use App\Models\Dasar;
 use App\Models\Jadwal;
+use App\Models\JenisCuti;
 use App\Models\Lamaran;
 use App\Models\MutasiCuti;
 use App\Models\Pelamar;
@@ -70,7 +71,7 @@ class SetelahDisetujui
         $o->jenis_hari = Kehadiran::jenisHariLembur($k, $o->tanggal->toDateString());
         $hitung = new HitungLembur(Regulasi::pada($o->tanggal));
         if ($o->kompensasi === 'cuti') {
-            $jenis = \App\Models\JenisCuti::where('kode', 'PENGGANTI')->first();
+            $jenis = JenisCuti::where('kode', 'PENGGANTI')->first();
             if ($jenis) {
                 MutasiCuti::create(['karyawan_id' => $k->id, 'jenis_cuti_id' => $jenis->id, 'tahun' => $o->tanggal->year, 'jenis' => 'pengganti', 'jumlah' => round($o->jam / 8, 2), 'tanggal' => $o->tanggal->toDateString(),
                     'kedaluwarsa' => $o->tanggal->copy()->addMonths(3)->toDateString(), 'keterangan' => 'Pengganti lembur '.tgl($o->tanggal)]);

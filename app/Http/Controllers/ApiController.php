@@ -23,6 +23,7 @@ use App\Models\TokenApi;
 use App\Models\User;
 use App\Modul\Modul;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
@@ -123,7 +124,7 @@ class ApiController extends Controller
             }
         }
 
-        return ['daftar' => $b->sortByDesc('_')->take(40)->map(fn ($x) => \Illuminate\Support\Arr::except($x, '_'))->values(), 'jenis' => collect(SayaController::AJUKAN)->map(fn ($j) => ['kunci' => $j, 'nama' => AlurPengajuan::JENIS[$j][1]])];
+        return ['daftar' => $b->sortByDesc('_')->take(40)->map(fn ($x) => Arr::except($x, '_'))->values(), 'jenis' => collect(SayaController::AJUKAN)->map(fn ($j) => ['kunci' => $j, 'nama' => AlurPengajuan::JENIS[$j][1]])];
     }
 
     /** Uraian isian supaya aplikasi HP bisa menampilkan formulir tanpa diperbarui saat aturannya berubah. */

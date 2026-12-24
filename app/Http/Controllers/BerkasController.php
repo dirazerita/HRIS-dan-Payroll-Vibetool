@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Dukungan\Lingkup;
+use App\Layanan\AlurPengajuan;
+use App\Layanan\SiarPengumuman;
 use App\Models\Absensi;
 use App\Models\Dasar;
+use App\Models\Persetujuan;
 use App\Modul\Modul;
-use App\Dukungan\Lingkup;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 
 /** Semua berkas ada di penyimpanan privat dan hanya keluar lewat pemeriksaan izin di sini. */
@@ -36,12 +38,12 @@ class BerkasController extends Controller
         if ($kid && $kid === $u->karyawan_id) {
             return empty($x->rahasia);
         }
-        if (isset(\App\Layanan\AlurPengajuan::JENIS[$kunci])) {
-            return \App\Models\Persetujuan::where('jenis', $kunci)->where('objek_id', $x->id)->where(fn ($q) => $q->where('penyetuju_id', (int) $u->karyawan_id)->orWhere('peran_id', $u->peran_id))->exists();
+        if (isset(AlurPengajuan::JENIS[$kunci])) {
+            return Persetujuan::where('jenis', $kunci)->where('objek_id', $x->id)->where(fn ($q) => $q->where('penyetuju_id', (int) $u->karyawan_id)->orWhere('peran_id', $u->peran_id))->exists();
         }
 
         return match ($kunci) {
-            'pengumuman' => $u->karyawan && \App\Layanan\SiarPengumuman::untuk($u->karyawan)->whereKey($x->id)->exists(),
+            'pengumuman' => $u->karyawan && SiarPengumuman::untuk($u->karyawan)->whereKey($x->id)->exists(),
             'artikel' => $x->terbit, 'materi' => $x->kursus?->status === 'terbit', 'kursus' => $x->status === 'terbit', 'perusahaan' => $u->karyawan?->perusahaan_id === $x->id,
             default => false,
         };

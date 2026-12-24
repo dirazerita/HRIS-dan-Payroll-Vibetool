@@ -2,13 +2,14 @@
 
 namespace App\Layanan;
 
+use App\Dukungan\Lingkup;
+use App\Models;
 use App\Models\AlurPersetujuan;
 use App\Models\Dasar;
 use App\Models\Delegasi;
 use App\Models\Karyawan;
 use App\Models\Persetujuan;
 use App\Models\User;
-use App\Models;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -116,7 +117,7 @@ class AlurPengajuan
             return false;
         }
 
-        return ! $objek->karyawan_id || \App\Dukungan\Lingkup::boleh($u, $objek->karyawan_id);
+        return ! $objek->karyawan_id || Lingkup::boleh($u, $objek->karyawan_id);
     }
 
     public static function objek(Persetujuan $p): ?Dasar
@@ -177,7 +178,7 @@ class AlurPengajuan
         if ($objek->karyawan_id) {
             Pemberitahuan::kirim($objek->karyawan, self::JENIS[$jenis][1].($setuju ? ' disetujui' : ' ditolak'), $catatan ?: self::ringkas($jenis, $objek), "/saya/pengajuan/{$jenis}/{$objek->id}", true);
         }
-        Otomasi::picu("pengajuan.".($setuju ? 'disetujui' : 'ditolak'), ['jenis' => $jenis, 'id' => $objek->id, 'karyawan_id' => $objek->karyawan_id]);
+        Otomasi::picu('pengajuan.'.($setuju ? 'disetujui' : 'ditolak'), ['jenis' => $jenis, 'id' => $objek->id, 'karyawan_id' => $objek->karyawan_id]);
     }
 
     private static function kabari(string $jenis, Dasar $objek): void

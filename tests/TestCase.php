@@ -2,8 +2,11 @@
 
 namespace Tests;
 
+use App\Dukungan\Lingkup;
+use App\Layanan\Kehadiran;
 use App\Models\Karyawan;
 use App\Models\User;
+use App\Penggajian\Regulasi;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Support\Carbon;
 
@@ -16,9 +19,9 @@ abstract class TestCase extends BaseTestCase
     {
         Carbon::setTestNow('2026-12-24 09:00:00');
         // Regulasi, jadwal, dan lingkup disimpan di memori; kosongkan supaya tidak terbawa antar uji.
-        \App\Dukungan\Lingkup::segarkan();
-        \App\Layanan\Kehadiran::segarkan();
-        \App\Penggajian\Regulasi::segarkan();
+        Lingkup::segarkan();
+        Kehadiran::segarkan();
+        Regulasi::segarkan();
 
         return parent::setUpTraits();
     }
@@ -31,7 +34,7 @@ abstract class TestCase extends BaseTestCase
 
     protected function sebagai(string $akun): static
     {
-        \App\Dukungan\Lingkup::segarkan();
+        Lingkup::segarkan();
 
         return $this->actingAs(User::where('email', "$akun@contoh.test")->firstOrFail());
     }

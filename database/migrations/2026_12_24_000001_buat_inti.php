@@ -431,6 +431,7 @@ return new class extends Migration
             $t->bigInteger('pph')->default(0);
             $t->bigInteger('bersih')->default(0);
             $t->string('status')->default('draf');
+            $t->foreignId('dibuat_oleh')->nullable()->constrained('users')->nullOnDelete();
             $t->foreignId('disetujui_oleh')->nullable()->constrained('users')->nullOnDelete();
             $t->timestamps();
         });

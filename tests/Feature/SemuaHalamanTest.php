@@ -3,7 +3,9 @@
 namespace Tests\Feature;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Tests\TestCase;
 
 /** Menelusuri setiap tautan yang terlihat oleh tiap peran. Tautan yang tampil harus bisa dibuka. */
@@ -42,7 +44,10 @@ class SemuaHalamanTest extends TestCase
             if ($kode >= 300 || ! str_contains((string) $r->headers->get('content-type'), 'html')) {
                 continue;
             }
-            $isi = $r->baseResponse instanceof \Symfony\Component\HttpFoundation\StreamedResponse ? '' : (string) $r->getContent();
+            $isi = $r->baseResponse instanceof StreamedResponse ? '' : (string) $r->getContent();
+            foreach (self::formulirMati($isi) as $f) {
+                $gagal[] = "formulir $f di $t tidak punya tujuan";
+            }
             preg_match_all('~<a[^>]+href="([^"#]*)~', $isi, $m);
             foreach ($m[1] as $h) {
                 $h = html_entity_decode($h);
@@ -56,7 +61,30 @@ class SemuaHalamanTest extends TestCase
             }
         }
         fwrite(STDERR, "\n$akun: ".count($pola)." halaman\n");
-        $this->assertSame([], $gagal, count($gagal)." halaman gagal dari ".count($pola)."\n".implode("\n", $gagal));
+        $this->assertSame([], $gagal, count($gagal).' halaman gagal dari '.count($pola)."\n".implode("\n", $gagal));
         $this->assertGreaterThanOrEqual($minimal, count($pola), 'Terlalu sedikit halaman yang tertelusuri.');
+    }
+
+    /** Setiap formulir harus dikirim ke alamat yang benar-benar menerimanya. */
+    private static function formulirMati(string $html): array
+    {
+        $h = [];
+        preg_match_all('~<form\b([^>]*)>(.*?)</form>~s', $html, $m, PREG_SET_ORDER);
+        foreach ($m as [, $atr, $isi]) {
+            $cara = preg_match('~method="(\w+)"~i', $atr, $c) ? strtoupper($c[1]) : 'GET';
+            if (preg_match('~name="_method" value="(\w+)"~', $isi, $c)) {
+                $cara = strtoupper($c[1]);
+            }
+            if (! preg_match('~(?<![:\w])action="([^"]*)"~', $atr, $c)) {
+                continue;
+            }
+            try {
+                app('router')->getRoutes()->match(Request::create(html_entity_decode($c[1]) ?: '/', $cara));
+            } catch (\Throwable $e) {
+                $h[] = "$cara {$c[1]}";
+            }
+        }
+
+        return $h;
     }
 }

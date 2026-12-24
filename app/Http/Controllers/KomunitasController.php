@@ -12,6 +12,7 @@ use App\Models\BacaPengumuman;
 use App\Models\BalasanTiket;
 use App\Models\Hadiah;
 use App\Models\HasilKinerja;
+use App\Models\HasilKunci;
 use App\Models\IkutSurvei;
 use App\Models\InsidenK3;
 use App\Models\JawabanSurvei;
@@ -19,27 +20,34 @@ use App\Models\Karyawan;
 use App\Models\KemajuanKursus;
 use App\Models\Kiriman;
 use App\Models\Komentar;
+use App\Models\Kpi;
 use App\Models\Kursus;
 use App\Models\LaporanPelanggaran;
 use App\Models\Lowongan;
 use App\Models\MinatInternal;
+use App\Models\Obrolan11;
+use App\Models\Pelatihan;
 use App\Models\Pengembangan;
 use App\Models\Pengumuman;
 use App\Models\Penilaian;
 use App\Models\PesanLaporan;
 use App\Models\PesanRuang;
+use App\Models\PesertaPelatihan;
 use App\Models\Ruang;
+use App\Models\Sertifikat;
 use App\Models\SetujuArtikel;
-use App\Models\Suka;
 use App\Models\SuasanaHati;
+use App\Models\Suka;
 use App\Models\Survei;
 use App\Models\Tiket;
 use App\Models\Tugas;
+use App\Models\Tujuan;
 use App\Models\TukarHadiah;
 use App\Models\UmpanBalik;
 use App\Modul\Pengait;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
@@ -321,17 +329,17 @@ class KomunitasController extends Controller
         $k = $this->k();
 
         return view('saya.kursus', ['daftar' => Kursus::withCount('materi')->where('status', 'terbit')->orderByDesc('wajib')->orderBy('judul')->get(), 'maju' => KemajuanKursus::where('karyawan_id', $k->id)->get()->keyBy('kursus_id'),
-            'pelatihan' => \App\Models\Pelatihan::where('status', '!=', 'batal')->where('mulai', '>=', today()->toDateString())->withCount('pesertaPelatihan')->orderBy('mulai')->limit(10)->get(), 'ikut' => \App\Models\PesertaPelatihan::where('karyawan_id', $k->id)->pluck('status', 'pelatihan_id')]);
+            'pelatihan' => Pelatihan::where('status', '!=', 'batal')->where('mulai', '>=', today()->toDateString())->withCount('pesertaPelatihan')->orderBy('mulai')->limit(10)->get(), 'ikut' => PesertaPelatihan::where('karyawan_id', $k->id)->pluck('status', 'pelatihan_id')]);
     }
 
     public function daftarPelatihan(int $id)
     {
         DB::transaction(function () use ($id) {
-            $p = \App\Models\Pelatihan::where('mulai', '>=', today()->toDateString())->lockForUpdate()->findOrFail($id);
+            $p = Pelatihan::where('mulai', '>=', today()->toDateString())->lockForUpdate()->findOrFail($id);
             if ($p->kuota && $p->pesertaPelatihan()->count() >= $p->kuota) {
                 throw ValidationException::withMessages(['pelatihan' => 'Kuota pelatihan ini sudah penuh.']);
             }
-            \App\Models\PesertaPelatihan::firstOrCreate(['pelatihan_id' => $id, 'karyawan_id' => $this->k()->id], ['status' => 'terdaftar']);
+            PesertaPelatihan::firstOrCreate(['pelatihan_id' => $id, 'karyawan_id' => $this->k()->id], ['status' => 'terdaftar']);
         });
 
         return back()->with('ok', 'Anda sudah terdaftar.');
@@ -372,7 +380,7 @@ class KomunitasController extends Controller
     private function luluskan(Kursus $c, KemajuanKursus $m, float $nilai): void
     {
         $m->update(['nilai' => $nilai, 'lulus_pada' => now(), 'nomor_sertifikat' => 'KUR-'.now()->format('Ym').'-'.str_pad((string) $m->id, 5, '0', STR_PAD_LEFT)]);
-        \App\Models\Sertifikat::create(['karyawan_id' => $m->karyawan_id, 'nama' => $c->judul, 'nomor' => $m->nomor_sertifikat, 'penerbit' => $this->k()->perusahaan->nama, 'terbit' => today(), 'kedaluwarsa' => $c->masa_berlaku_bulan ? today()->addMonths($c->masa_berlaku_bulan) : null]);
+        Sertifikat::create(['karyawan_id' => $m->karyawan_id, 'nama' => $c->judul, 'nomor' => $m->nomor_sertifikat, 'penerbit' => $this->k()->perusahaan->nama, 'terbit' => today(), 'kedaluwarsa' => $c->masa_berlaku_bulan ? today()->addMonths($c->masa_berlaku_bulan) : null]);
     }
 
     public function jawabKuis(Request $r, int $id)
@@ -413,8 +421,8 @@ class KomunitasController extends Controller
     {
         $k = $this->k();
 
-        return view('saya.kinerja', ['k' => $k, 'kpi' => \App\Models\Kpi::with('siklusKinerja')->where('karyawan_id', $k->id)->latest('id')->get(), 'tujuan' => \App\Models\Tujuan::with('hasilKunci')->where('karyawan_id', $k->id)->latest('id')->get(),
-            'hasil' => HasilKinerja::with('siklusKinerja')->where('karyawan_id', $k->id)->where('terbit', true)->latest('id')->get(), 'kembang' => Pengembangan::with('kompetensi')->where('karyawan_id', $k->id)->latest('id')->get(), 'obrolan' => \App\Models\Obrolan11::with('atasan')->where('karyawan_id', $k->id)->latest('waktu')->limit(10)->get()]);
+        return view('saya.kinerja', ['k' => $k, 'kpi' => Kpi::with('siklusKinerja')->where('karyawan_id', $k->id)->latest('id')->get(), 'tujuan' => Tujuan::with('hasilKunci')->where('karyawan_id', $k->id)->latest('id')->get(),
+            'hasil' => HasilKinerja::with('siklusKinerja')->where('karyawan_id', $k->id)->where('terbit', true)->latest('id')->get(), 'kembang' => Pengembangan::with('kompetensi')->where('karyawan_id', $k->id)->latest('id')->get(), 'obrolan' => Obrolan11::with('atasan')->where('karyawan_id', $k->id)->latest('waktu')->limit(10)->get()]);
     }
 
     public function catatKemajuan(Request $r)
@@ -422,8 +430,8 @@ class KomunitasController extends Controller
         $k = $this->k();
         $d = $r->validate(['jenis' => 'required|in:kpi,hasil_kunci,pengembangan', 'id' => 'required|integer', 'nilai' => 'required|numeric|min:0|max:999999999']);
         match ($d['jenis']) {
-            'kpi' => \App\Models\Kpi::where('karyawan_id', $k->id)->where('status', 'berjalan')->whereDoesntHave('siklusKinerja', fn ($q) => $q->whereIn('status', ['kalibrasi', 'selesai']))->findOrFail($d['id'])->update(['realisasi' => $d['nilai']]),
-            'hasil_kunci' => \App\Models\HasilKunci::whereHas('tujuan', fn ($q) => $q->where('karyawan_id', $k->id))->findOrFail($d['id'])->update(['sekarang' => $d['nilai']]),
+            'kpi' => Kpi::where('karyawan_id', $k->id)->where('status', 'berjalan')->whereDoesntHave('siklusKinerja', fn ($q) => $q->whereIn('status', ['kalibrasi', 'selesai']))->findOrFail($d['id'])->update(['realisasi' => $d['nilai']]),
+            'hasil_kunci' => HasilKunci::whereHas('tujuan', fn ($q) => $q->where('karyawan_id', $k->id))->findOrFail($d['id'])->update(['sekarang' => $d['nilai']]),
             'pengembangan' => Pengembangan::where('karyawan_id', $k->id)->findOrFail($d['id'])->update(['kemajuan' => min(100, (int) $d['nilai'])]),
         };
 
@@ -441,7 +449,7 @@ class KomunitasController extends Controller
         abort_unless($p->siklusKinerja->status === 'berjalan', 422, 'Masa penilaian sudah ditutup.');
         $tanya = $p->siklusKinerja->pertanyaan ?: [['tanya' => 'Hasil kerja sesuai harapan'], ['tanya' => 'Bekerja sama dengan baik'], ['tanya' => 'Berkomunikasi dengan jelas'], ['tanya' => 'Bertanggung jawab atas tugasnya']];
         if ($r->isMethod('get')) {
-            return view('saya.penilaian-isi', ['p' => $p, 'tanya' => $tanya, 'kpi' => \App\Models\Kpi::where('karyawan_id', $p->karyawan_id)->where('siklus_kinerja_id', $p->siklus_kinerja_id)->get()]);
+            return view('saya.penilaian-isi', ['p' => $p, 'tanya' => $tanya, 'kpi' => Kpi::where('karyawan_id', $p->karyawan_id)->where('siklus_kinerja_id', $p->siklus_kinerja_id)->get()]);
         }
         $d = $r->validate(['j' => 'required|array|size:'.count($tanya), 'j.*' => 'required|integer|between:1,5', 'kekuatan' => 'nullable|string|max:3000', 'perbaikan' => 'nullable|string|max:3000'], ['j.size' => 'Jawab semua pertanyaan dulu.', 'j.required' => 'Jawab semua pertanyaan dulu.']);
         $p->update(['jawaban' => array_values($d['j']), 'nilai' => round(array_sum($d['j']) / count($tanya), 2), 'kekuatan' => $d['kekuatan'] ?? null, 'perbaikan' => $d['perbaikan'] ?? null, 'status' => 'selesai']);
@@ -484,7 +492,7 @@ class KomunitasController extends Controller
 
     public function ruang(Request $r)
     {
-        $tgl = rescue(fn () => \Illuminate\Support\Carbon::parse($r->query('tanggal') ?: today()), today(), false);
+        $tgl = rescue(fn () => Carbon::parse($r->query('tanggal') ?: today()), today(), false);
         $k = $this->k();
         $ruang = Ruang::with('lokasi')->where('aktif', true)->where(fn ($q) => $q->whereNull('lokasi_id')->orWhereHas('lokasi', fn ($w) => $w->where('perusahaan_id', $k->perusahaan_id)))->orderBy('nama')->get();
 

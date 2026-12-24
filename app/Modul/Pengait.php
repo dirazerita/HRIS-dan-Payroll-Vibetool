@@ -3,15 +3,22 @@
 namespace App\Modul;
 
 use App\Dukungan\Lingkup;
+use App\Jobs\KirimWebhook;
 use App\Layanan\Kehadiran;
 use App\Layanan\PengelolaCuti;
+use App\Layanan\SiarPengumuman;
+use App\Layanan\TugasHarian;
 use App\Models\Aset;
 use App\Models\Dasar;
 use App\Models\GajiDiMuka;
+use App\Models\Karyawan;
 use App\Models\Klaim;
 use App\Models\Kontrak;
-use App\Models\PeriodeGaji;
+use App\Models\Lembur;
+use App\Models\MutasiCuti;
 use App\Models\Pengaturan;
+use App\Models\Peran;
+use App\Models\PeriodeGaji;
 use App\Models\PesanRuang;
 use App\Penggajian\MesinGaji;
 use App\Penggajian\Regulasi;
@@ -48,7 +55,7 @@ class Pengait
             'departemen', 'perusahaan', 'tujuan' => self::induk($x),
             'karyawan' => self::atasan($x),
             'kolom_kustom' => $x->nama = Str::snake(Str::lower(Str::ascii($x->nama))),
-            'webhook' => \App\Jobs\KirimWebhook::alamatAman($x->alamat) ? null : self::gagal('alamat', 'Alamat harus https dan bisa dijangkau dari internet.'),
+            'webhook' => KirimWebhook::alamatAman($x->alamat) ? null : self::gagal('alamat', 'Alamat harus https dan bisa dijangkau dari internet.'),
             'siklus_kinerja' => $x->bobot_kpi + $x->bobot_kompetensi + $x->bobot_perilaku === 100 ? null : self::gagal('bobot_kpi', 'Jumlah ketiga bobot harus 100%.'),
             'alur_persetujuan' => self::alur($x),
             'delegasi' => $x->dari_id === $x->ke_id ? self::gagal('ke_id', 'Pengganti harus orang lain.') : null,
@@ -74,7 +81,7 @@ class Pengait
             self::gagal('status', 'Pinjaman yang sedang berjalan tidak bisa dihapus.');
         }
         if ($modul === 'cuti' && $x->status === 'disetujui') {
-            \App\Models\MutasiCuti::where('cuti_id', $x->id)->get()->each->delete(); // saldo kembali
+            MutasiCuti::where('cuti_id', $x->id)->get()->each->delete(); // saldo kembali
         }
     }
 
@@ -86,7 +93,7 @@ class Pengait
         if ($modul === 'riwayat_karier' && ! $x->diterapkan && $x->berlaku->lte(today())) {
             $k = $x->karyawan;
             $lama = $k->gaji_pokok;
-            \App\Layanan\TugasHarian::terapkan($x);
+            TugasHarian::terapkan($x);
             if ($x->gaji_baru && $x->gaji_baru !== $lama) {
                 MesinGaji::buatRapel($k->refresh(), $lama, $x->gaji_baru, $x->berlaku);
             }
@@ -101,7 +108,7 @@ class Pengait
             Kehadiran::segarkan();
         }
         if ($modul === 'pengumuman' && $baru && $x->terbit_pada?->lte(now())) {
-            \App\Layanan\SiarPengumuman::siarkan($x);
+            SiarPengumuman::siarkan($x);
         }
     }
 
@@ -121,7 +128,7 @@ class Pengait
             self::gagal('selesai', "Lembur paling lama {$batas} jam pada hari itu.");
         }
         if ($x->jenis_hari === 'hari_kerja') {
-            $minggu = \App\Models\Lembur::where('karyawan_id', $x->karyawan_id)->whereIn('status', ['diajukan', 'disetujui'])->where('jenis_hari', 'hari_kerja')->when($x->id, fn ($q) => $q->whereKeyNot($x->id))
+            $minggu = Lembur::where('karyawan_id', $x->karyawan_id)->whereIn('status', ['diajukan', 'disetujui'])->where('jenis_hari', 'hari_kerja')->when($x->id, fn ($q) => $q->whereKeyNot($x->id))
                 ->whereBetween('tanggal', [$x->tanggal->copy()->startOfWeek()->toDateString(), $x->tanggal->copy()->endOfWeek()->toDateString()])->sum('jam');
             if ($minggu + $x->jam > $r['maks_jam_minggu']) {
                 self::gagal('selesai', 'Total lembur minggu itu menjadi '.angka($minggu + $x->jam)." jam, melebihi batas {$r['maks_jam_minggu']} jam.");
@@ -195,7 +202,7 @@ class Pengait
     private static function komponen(Dasar $x): void
     {
         $x->kode = Str::upper(Str::slug($x->kode, '_'));
-        if (in_array($x->kode, ['POKOK', 'LEMBUR', 'ALPA', 'CUTI_POTONG', 'PPH21', 'PPH_DTP', 'TUNJ_PPH', 'THR', 'ANGSURAN', 'KLAIM', 'NATURA', 'GAJI_MUKA'], true) || str_starts_with($x->kode, 'BPJS_') || str_starts_with($x->kode, 'P_')) {
+        if (in_array($x->kode, ['POKOK', 'LEMBUR', 'ALPA', 'CUTI_POTONG', 'PPH21', 'PPH_DTP', 'TUNJ_PPH', 'THR', 'ANGSURAN', 'KLAIM', 'NATURA', 'GAJI_MUKA', 'TUNJ_SHIFT', 'INSENTIF_SHIFT'], true) || str_starts_with($x->kode, 'BPJS_') || str_starts_with($x->kode, 'P_')) {
             self::gagal('kode', "Kode {$x->kode} dipakai mesin gaji. Pilih kode lain.");
         }
         if ($x->cara === 'rumus') {
@@ -209,7 +216,7 @@ class Pengait
     }
 
     /** Batas gaji di muka: persen dari upah yang sudah dikerjakan bulan ini, dikurangi yang sudah diambil. */
-    public static function sisaGajiDiMuka(\App\Models\Karyawan $k): int
+    public static function sisaGajiDiMuka(Karyawan $k): int
     {
         $mulai = today()->startOfMonth();
         $r = Kehadiran::rekap($k, $mulai, today());
@@ -277,7 +284,7 @@ class Pengait
     {
         foreach ($x->langkah as $i => $l) {
             $p = $l['penyetuju'];
-            $sah = in_array($p, ['atasan', 'atasan_atasan', 'kepala_departemen', 'hr'], true) || (str_starts_with($p, 'peran:') && \App\Models\Peran::where('nama', substr($p, 6))->exists()) || preg_match('/^karyawan:\d+$/', $p);
+            $sah = in_array($p, ['atasan', 'atasan_atasan', 'kepala_departemen', 'hr'], true) || (str_starts_with($p, 'peran:') && Peran::where('nama', substr($p, 6))->exists()) || preg_match('/^karyawan:\d+$/', $p);
             if (! $sah) {
                 self::gagal('langkah', 'Penyetuju "'.$p.'" di langkah '.($i + 1).' tidak dikenal.');
             }

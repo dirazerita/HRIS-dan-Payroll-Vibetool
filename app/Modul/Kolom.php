@@ -104,7 +104,7 @@ class Kolom
     {
         return match ($this->tipe) {
             'ya' => (bool) $v,
-            'angka', 'uang' => $v === null ? ($this->wajib() ? null : (int) ($this->opsi['bawaan'] ?? 0)) : (int) $v,
+            'angka', 'uang' => $v === null ? ($this->wajib() || isset($this->opsi['kosong']) ? null : (int) ($this->opsi['bawaan'] ?? 0)) : (int) $v,
             'desimal' => $v === null ? 0 : (float) $v,
             'daftar' => array_values(array_filter(array_map('trim', preg_split('/\R/', (string) $v)), fn ($x) => $x !== '')),
             'minggu' => array_map(fn ($x) => $x ? (int) $x : null, (array) $v),
