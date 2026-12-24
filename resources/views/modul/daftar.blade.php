@@ -17,7 +17,7 @@
   <button class="tombol tombol-2">Terapkan</button>
   @if (array_filter(request()->except('page', 'urut'), fn ($v) => $v !== null && $v !== ''))<a href="/m/{{ $m->kunci }}" class="tombol-teks min-h-10">Hapus saringan</a>@endif
 </form>
-<div class="kartu overflow-x-auto">
+<div class="kartu overflow-x-auto" tabindex="0">
 @if ($baris->isEmpty())
   <x-kosong :judul="request()->query() ? 'Tidak ada yang cocok' : 'Belum ada '.$m->satuan" :isi="request()->query() ? 'Ubah kata kunci atau saringannya.' : null">@if ($kelola && $m->bolehTambah && ! request()->query())<a class="tombol" href="/m/{{ $m->kunci }}/baru">Tambah {{ $m->satuan }}</a>@endif</x-kosong>
 @else

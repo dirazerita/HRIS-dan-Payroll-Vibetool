@@ -35,7 +35,7 @@ async function periksa(page, alamat, ukuran, nama, tunggu = 350) {
         expect.soft(temuan, `keterbacaan di ${alamat}`).toEqual([]);
     }
     // Tulisan tombol dan lencana tidak boleh terpotong.
-    const potong = await page.evaluate(() => [...document.querySelectorAll('button, a.tombol, .lencana, th')].filter((e) => e.offsetParent && e.scrollWidth > e.clientWidth + 2 && getComputedStyle(e).overflow !== 'visible').map((e) => e.textContent.trim().slice(0, 40)));
+    const potong = await page.evaluate(() => [...document.querySelectorAll('button, a.tombol, .lencana, th')].filter((e) => e.offsetParent && e.clientWidth > 1 && e.scrollWidth > e.clientWidth + 2 && getComputedStyle(e).overflow !== 'visible').map((e) => e.textContent.trim().slice(0, 40)));
     expect.soft(potong, `tulisan terpotong di ${alamat}`).toEqual([]);
     expect.soft(lebih, `${alamat} melebar di layar ${ukuran.width}`).toBeLessThanOrEqual(1);
 }

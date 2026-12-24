@@ -10,7 +10,7 @@
     --color-kertas: #ffffff;
     --color-tinta: #16231d;
     --color-tinta-2: #51615a;
-    --color-tinta-3: #6d7b74;
+    --color-tinta-3: #5a6761;
     --color-garis: #dfe5e0;
     --color-garis-2: #c9d2cb;
     --color-daun: #0f6b4f;
@@ -40,7 +40,7 @@
 }
 
 @layer components {
-    .kartu { @apply bg-kertas rounded-kartu border border-garis; }
+    .kartu { @apply relative bg-kertas rounded-kartu border border-garis; }
     .tombol { @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 min-h-10 text-sm font-semibold whitespace-nowrap transition-colors bg-daun text-white hover:bg-daun-tua disabled:opacity-50 disabled:cursor-not-allowed; }
     .tombol-2 { @apply bg-kertas text-tinta border border-garis-2 hover:bg-latar; }
     .tombol-bahaya { @apply bg-bata hover:bg-[#8f2a20]; }
