@@ -56,6 +56,12 @@ Buka http://localhost:8000. Semua orang dan perusahaan di data contoh karangan. 
 
 Pada mode contoh, gaji tidak bisa ditandai sudah dibayar.
 
+## Memasang dari halaman Releases
+
+Unduh `hris-payroll-vibetool-<versi>.zip` dari [Releases](https://github.com/dirazerita/HRIS-dan-Payroll-Vibetool/releases) lalu ekstrak. Pustaka PHP dan tampilannya sudah ada di dalam, jadi lewati `git clone` dan `composer install`, dan mulai dari `cp .env.example .env`. Untuk mencoba, lanjutkan langkah di bagian sebelumnya. Untuk dipakai sungguhan, ikuti bagian berikutnya.
+
+Memperbarui dari zip: cadangkan basis data, berkas `.env`, dan folder `storage/app`, ekstrak isi zip baru menimpa folder lama, lalu jalankan `php artisan hris:pasang` dan `php artisan optimize`.
+
 ## Memasang untuk dipakai sungguhan
 
 Contoh untuk hosting bersama seperti Hostinger dengan akses SSH:
@@ -91,7 +97,7 @@ Email, WhatsApp, jawaban AI, pembaca struk, dan masuk dengan Google memerlukan a
 
 ## Aplikasi Android
 
-APK percobaan dirakit otomatis di tab **Actions**, alur **Android**, bagian Artifacts. Saat pertama dibuka, isi alamat aplikasi web Anda (harus https).
+APK percobaan ada di halaman [Releases](https://github.com/dirazerita/HRIS-dan-Payroll-Vibetool/releases). APK ini memakai tanda tangan percobaan, jadi versi berikutnya mungkin harus dipasang ulang dari awal. Saat pertama dibuka, isi alamat aplikasi web Anda (harus https).
 
 Merakit sendiri dengan Android Studio: buka folder `android`. Supaya karyawan tidak perlu mengetik alamat, rakit dengan `./gradlew assembleRelease -Pserver=https://hr.perusahaan.co.id`. Untuk Play Store, tanda tangani dengan kunci milik Anda sendiri.
 

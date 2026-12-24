@@ -13,7 +13,7 @@ android {
         minSdk = 26
         targetSdk = 36
         versionCode = 1
-        versionName = "1.0.0"
+        versionName = "1.0.0-beta.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Isi alamat server perusahaan di sini supaya karyawan tidak perlu mengetiknya, misalnya "https://hr.contoh.co.id".
         buildConfigField("String", "SERVER", "\"${providers.gradleProperty("server").getOrElse("")}\"")
